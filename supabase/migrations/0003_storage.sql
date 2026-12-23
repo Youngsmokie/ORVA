@@ -45,7 +45,25 @@ DROP POLICY IF EXISTS "Public read access" ON storage.objects;
 DROP POLICY IF EXISTS "Allow public read" ON storage.objects;
 DROP POLICY IF EXISTS "Give anon users access to JPG images in a folder" ON storage.objects;
 
--- Storage RLS must be enabled for object policies to apply.
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Storage RLS must be enabled for object policies to apply. Hosted Supabase
+-- projects already have RLS enabled on storage.objects and its owner is
+-- supabase_storage_admin, so a plain ALTER TABLE fails with "must be owner of
+-- table objects" when pushed by the CLI's migration role. Enable it only when
+-- the current role actually owns the table (local / self-hosted stacks).
+DO $$
+DECLARE
+  rls_enabled BOOLEAN;
+  is_owner BOOLEAN;
+BEGIN
+  SELECT c.relrowsecurity, pg_has_role(current_user, c.relowner, 'MEMBER')
+    INTO rls_enabled, is_owner
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'storage' AND c.relname = 'objects';
+
+  IF rls_enabled IS FALSE AND is_owner IS TRUE THEN
+    EXECUTE 'ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY';
+  END IF;
+END $$;
 
 COMMIT;

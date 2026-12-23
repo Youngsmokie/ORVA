@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS admins (
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
-  audience TEXT NOT NULL CHECK (audience IN ('customer','vendor','admin')),
+  audience TEXT NOT NULL CHECK (audience IN ('customer','vendor','admin','rider')),
   actor_id TEXT NOT NULL,
   ip TEXT,
   user_agent TEXT,
@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_actor ON sessions(audience, actor_id);
+ALTER TABLE sessions DROP CONSTRAINT IF EXISTS sessions_audience_check;
+ALTER TABLE sessions ADD CONSTRAINT sessions_audience_check CHECK (audience IN ('customer','vendor','admin','rider'));
 
 CREATE TABLE IF NOT EXISTS customers (
   id TEXT PRIMARY KEY,
@@ -57,7 +59,10 @@ CREATE TABLE IF NOT EXISTS customers (
   last_login_at TIMESTAMPTZ
 );
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS is_guest BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS google_sub TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 CREATE INDEX IF NOT EXISTS idx_customers_email_lower ON customers (lower(email));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_google_sub ON customers(google_sub) WHERE google_sub IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS customer_addresses (
   id TEXT PRIMARY KEY,
@@ -527,6 +532,86 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(scope, identifier, created_at);
+
+CREATE TABLE IF NOT EXISTS settlements (
+  id TEXT PRIMARY KEY,
+  vendor_id TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency TEXT NOT NULL DEFAULT 'GHS',
+  status TEXT NOT NULL DEFAULT 'pending_approval' CHECK (status IN ('pending_approval','approved','processing','paid','failed','cancelled')),
+  payout_method TEXT NOT NULL DEFAULT 'manual_bank_transfer',
+  payout_reference TEXT,
+  payout_note TEXT,
+  error TEXT,
+  bank_name TEXT,
+  account_name TEXT,
+  account_number_last4 TEXT,
+  requested_by TEXT,
+  approved_by TEXT,
+  approved_at TIMESTAMPTZ,
+  paid_at TIMESTAMPTZ,
+  failed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_settlements_vendor ON settlements(vendor_id, status);
+
+CREATE TABLE IF NOT EXISTS settlement_items (
+  settlement_id TEXT NOT NULL REFERENCES settlements(id) ON DELETE CASCADE,
+  commission_record_id TEXT NOT NULL REFERENCES commission_records(id) ON DELETE CASCADE,
+  PRIMARY KEY (settlement_id, commission_record_id)
+);
+
+CREATE TABLE IF NOT EXISTS riders (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email TEXT,
+  password_hash TEXT,
+  vehicle TEXT,
+  zone TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+  notes TEXT,
+  last_login_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE riders ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE riders ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_riders_phone ON riders(phone);
+
+CREATE TABLE IF NOT EXISTS deliveries (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  rider_id TEXT REFERENCES riders(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'unassigned' CHECK (status IN ('unassigned','assigned','picked_up','in_transit','delivered','failed','cancelled')),
+  delivery_type TEXT NOT NULL DEFAULT 'delivery' CHECK (delivery_type IN ('delivery','pickup')),
+  recipient_name TEXT,
+  recipient_phone TEXT,
+  address_text TEXT,
+  region TEXT,
+  notes TEXT,
+  assigned_at TIMESTAMPTZ,
+  picked_up_at TIMESTAMPTZ,
+  delivered_at TIMESTAMPTZ,
+  failed_at TIMESTAMPTZ,
+  failure_reason TEXT,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_deliveries_rider ON deliveries(rider_id, status);
+
+CREATE TABLE IF NOT EXISTS delivery_events (
+  id TEXT PRIMARY KEY,
+  delivery_id TEXT NOT NULL REFERENCES deliveries(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  note TEXT,
+  actor_type TEXT NOT NULL DEFAULT 'system',
+  actor_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_delivery_events_delivery ON delivery_events(delivery_id, created_at);
 
 CREATE TABLE IF NOT EXISTS notification_deliveries (
   id TEXT PRIMARY KEY,
