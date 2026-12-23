@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img">
+<defs>
+  <linearGradient id="bg-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16304a"/><stop offset="1" stop-color="#08131f"/></linearGradient>
+  <radialGradient id="light-giftsetan" cx="0.28" cy="0.18" r="0.85"><stop offset="0" stop-color="#16304a" stop-opacity="0.95"/><stop offset="0.55" stop-color="#16304a" stop-opacity="0.25"/><stop offset="1" stop-color="#08131f" stop-opacity="0"/></radialGradient>
+  <linearGradient id="floor-giftsetan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050c14"/><stop offset="1" stop-color="#050c14" stop-opacity="0.55"/></linearGradient>
+  <linearGradient id="dark-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b4258"/><stop offset="0.5" stop-color="#122436"/><stop offset="1" stop-color="#0a1622"/></linearGradient>
+  <linearGradient id="ink-giftsetan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16293c"/><stop offset="1" stop-color="#060e17"/></linearGradient>
+  <linearGradient id="cream-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="0.55" stop-color="#e8dccb"/><stop offset="1" stop-color="#c9b79f"/></linearGradient>
+  <linearGradient id="gold-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d38f"/><stop offset="0.5" stop-color="#d6b25e"/><stop offset="1" stop-color="#7a5c2c"/></linearGradient>
+  <linearGradient id="amber-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a441"/><stop offset="0.5" stop-color="#8a5a17"/><stop offset="1" stop-color="#3f260a"/></linearGradient>
+  <linearGradient id="leaf-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d6b43"/><stop offset="1" stop-color="#1f3320"/></linearGradient>
+  <radialGradient id="shadow-giftsetan" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="arch-giftsetan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#223a52"/><stop offset="1" stop-color="#0a1826"/></linearGradient>
+</defs>
+<rect width="800" height="800" fill="url(#bg-giftsetan)"/>
+<rect width="800" height="800" fill="url(#light-giftsetan)"/>
+<path d="M0 0 H300 L140 800 H0 Z" fill="#fff" opacity="0.05"/>
+<path d="M430 0 H520 L360 800 H270 Z" fill="#fff" opacity="0.045"/>
+<rect x="0" y="600" width="800" height="200" fill="url(#floor-giftsetan)"/>
+<rect x="0" y="596" width="800" height="2" fill="#fff" opacity="0.14"/>
+<ellipse cx="400" cy="660" rx="260" ry="34" fill="url(#shadow-giftsetan)"/>
+<g transform="translate(0 0)">
+  <rect x="150" y="430" width="330" height="214" rx="16" fill="url(#cream-giftsetan)"/>
+  <rect x="130" y="368" width="370" height="80" rx="14" fill="url(#cream-giftsetan)"/>
+  <rect x="303" y="368" width="34" height="276" fill="url(#gold-giftsetan)"/>
+  <path d="M320 368 C260 350 230 280 280 272 C312 268 320 320 320 368 Z" fill="url(#gold-giftsetan)"/>
+  <path d="M320 368 C380 350 410 280 360 272 C328 268 320 320 320 368 Z" fill="url(#gold-giftsetan)"/>
+  <g transform="translate(560 320)">
+    <rect x="-50" y="60" width="100" height="264" rx="20" fill="url(#amber-giftsetan)"/>
+    <ellipse cx="0" cy="60" rx="50" ry="14" fill="#f1e0bd"/>
+    <rect x="-16" y="52" width="32" height="30" rx="6" fill="url(#gold-giftsetan)"/>
+    <path d="M0 22 C-14 2 12 -14 0 -44 C-8 -22 -22 -4 0 22 Z" fill="#ffcf7a"/>
+    <path d="M0 8 C-7 -2 6 -12 0 -28 C-4 -16 -11 -6 0 8 Z" fill="#fff3d1"/>
+    <rect x="-50" y="150" width="100" height="70" fill="#fff" opacity="0.14"/>
+  </g>
+</g>
+</svg>

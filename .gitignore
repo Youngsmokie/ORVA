@@ -1,0 +1,19 @@
+node_modules/
+.next/
+.next-dev/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local runtime data: database, uploads, encrypted runtime config, setup token, logs
+data/
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

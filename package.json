@@ -1,0 +1,30 @@
+{
+  "name": "orva-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ORVA — multi-vendor e-commerce marketplace (Next.js + Supabase Postgres + Paystack Split Payments)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "^15.5.4",
+    "pg": "^8.16.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.2"
+  }
+}

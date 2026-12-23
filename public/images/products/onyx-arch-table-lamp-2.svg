@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img">
+<defs>
+  <linearGradient id="bg-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16304a"/><stop offset="1" stop-color="#08131f"/></linearGradient>
+  <radialGradient id="light-lampbn" cx="0.28" cy="0.18" r="0.85"><stop offset="0" stop-color="#16304a" stop-opacity="0.95"/><stop offset="0.55" stop-color="#16304a" stop-opacity="0.25"/><stop offset="1" stop-color="#08131f" stop-opacity="0"/></radialGradient>
+  <linearGradient id="floor-lampbn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050c14"/><stop offset="1" stop-color="#050c14" stop-opacity="0.55"/></linearGradient>
+  <linearGradient id="dark-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b4258"/><stop offset="0.5" stop-color="#122436"/><stop offset="1" stop-color="#0a1622"/></linearGradient>
+  <linearGradient id="ink-lampbn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16293c"/><stop offset="1" stop-color="#060e17"/></linearGradient>
+  <linearGradient id="cream-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="0.55" stop-color="#e8dccb"/><stop offset="1" stop-color="#c9b79f"/></linearGradient>
+  <linearGradient id="gold-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d38f"/><stop offset="0.5" stop-color="#d6b25e"/><stop offset="1" stop-color="#7a5c2c"/></linearGradient>
+  <linearGradient id="amber-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a441"/><stop offset="0.5" stop-color="#8a5a17"/><stop offset="1" stop-color="#3f260a"/></linearGradient>
+  <linearGradient id="leaf-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d6b43"/><stop offset="1" stop-color="#1f3320"/></linearGradient>
+  <radialGradient id="shadow-lampbn" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="arch-lampbn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#223a52"/><stop offset="1" stop-color="#0a1826"/></linearGradient>
+</defs>
+<rect width="800" height="800" fill="url(#bg-lampbn)"/>
+<rect width="800" height="800" fill="url(#light-lampbn)"/>
+<path d="M0 0 H300 L140 800 H0 Z" fill="#fff" opacity="0.05"/>
+<path d="M430 0 H520 L360 800 H270 Z" fill="#fff" opacity="0.045"/>
+<rect x="0" y="600" width="800" height="200" fill="url(#floor-lampbn)"/>
+<rect x="0" y="596" width="800" height="2" fill="#fff" opacity="0.14"/>
+<ellipse cx="440" cy="650" rx="210" ry="32" fill="url(#shadow-lampbn)"/>
+<g transform="translate(40 0)">
+  <rect x="350" y="562" width="100" height="86" rx="16" fill="url(#cream-lampbn)"/>
+  <rect x="370" y="612" width="60" height="8" rx="4" fill="#00000022"/>
+  <path d="M400 562 V286" stroke="url(#gold-lampbn)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M262 330 C262 190 538 190 538 330 Z" fill="url(#dark-lampbn)"/>
+  <path d="M262 330 C262 190 538 190 538 330 Z" fill="none" stroke="#ffffff22" stroke-width="3"/>
+  <path d="M286 350 C300 420 500 420 514 350 Z" fill="url(#gold-lampbn)" opacity="0.9"/>
+  <ellipse cx="400" cy="350" rx="114" ry="22" fill="#0a1622"/>
+  <ellipse cx="400" cy="352" rx="78" ry="13" fill="#ffe2a6" opacity="0.55"/>
+  <circle cx="400" cy="268" r="12" fill="url(#gold-lampbn)"/>
+</g>
+</svg>
