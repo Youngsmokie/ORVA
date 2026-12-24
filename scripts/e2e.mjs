@@ -757,6 +757,120 @@ async function main() {
     return `verify responded ${r.status}; order remains failed`;
   });
 
+  /* ====================================== riders, settlements & reports */
+  section("Riders, deliveries, settlements & reports");
+  await step("Paid order automatically has a delivery record and logistics board entry", async () => {
+    const detail = expectOk(await admin.get(`/api/admin/orders/${ctx.orderId}`), "order detail with delivery");
+    assert(detail.order.delivery?.id, "delivery record expected on the paid order");
+    assertEqual(detail.order.delivery.status, "unassigned", "new delivery starts unassigned");
+    assert(detail.order.delivery.events?.length >= 1, "delivery created event expected");
+    ctx.deliveryId = detail.order.delivery.id;
+    const board = expectOk(await admin.get("/api/admin/deliveries"), "deliveries board");
+    const row = (board.deliveries || []).find((d) => d.id === ctx.deliveryId);
+    assert(row, "delivery should appear on the admin logistics board");
+    assertEqual(row.orderNumber, ctx.orderNumber, "delivery order number");
+    ctx.riderEmail = `rider-${TS}@orva.test`;
+    ctx.riderPassword = "RiderE2E!2026";
+    return `delivery ${ctx.deliveryId} (${row.status})`;
+  });
+  await step("Admin adds an active rider, assigns them, and rider portal access is scoped", async () => {
+    const digits = String(Date.now()).slice(-7);
+    const created = expectOk(
+      await admin.post("/api/admin/riders", {
+        name: `E2E Rider ${TS}`,
+        phone: `020${digits}`,
+        email: ctx.riderEmail,
+        password: ctx.riderPassword,
+        vehicle: "Motorbike",
+        zone: "Greater Accra",
+      }),
+      "create rider",
+      [201],
+    );
+    ctx.riderId = created.rider.id;
+    assert(created.rider.id, "rider id");
+    const assigned = expectOk(await admin.post("/api/admin/deliveries", { action: "assign", orderId: ctx.orderId, riderId: ctx.riderId }), "assign rider");
+    assert(assigned.message, "assignment message");
+    const rider = new Client("rider");
+    const login = await rider.post("/api/rider/auth", { action: "login", email: ctx.riderEmail, password: ctx.riderPassword });
+    assert(login.status === 200 && login.data?.rider?.id === ctx.riderId, `rider login failed (HTTP ${login.status})`);
+    const mine = expectOk(await rider.get("/api/rider/deliveries"), "rider deliveries");
+    const row = (mine.deliveries || []).find((d) => d.id === ctx.deliveryId);
+    assert(row, "assigned delivery should be visible to the rider");
+    assertEqual(row.orderNumber, ctx.orderNumber, "rider sees order number");
+    const anonRider = expectStatus(await anon.get("/api/rider/deliveries"), 401, "anonymous rider deliveries");
+    const assignedToOther = (expectOk(await admin.get("/api/admin/deliveries"), "board again").deliveries || []).find((d) => d.id === ctx.deliveryId);
+    assertEqual(assignedToOther.riderName, `E2E Rider ${TS}`, "board shows assigned rider");
+    return `rider ${ctx.riderId} assigned`;
+  });
+  await step("Rider moves delivery picked up → in transit → delivered; admin & customer see milestones", async () => {
+    const rider = new Client("rider");
+    const login = await rider.post("/api/rider/auth", { action: "login", email: ctx.riderEmail, password: ctx.riderPassword });
+    assertEqual(login.status, 200, "rider login");
+    for (const action of ["picked_up", "in_transit", "delivered"]) {
+      const d = expectOk(await rider.post("/api/rider/deliveries", { deliveryId: ctx.deliveryId, action, note: `E2E rider ${action}` }), `rider ${action}`);
+      assertEqual(d.status, action, "rider transition status");
+    }
+    const board = expectOk(await admin.get("/api/admin/deliveries"), "board after rider updates");
+    const row = (board.deliveries || []).find((d) => d.id === ctx.deliveryId);
+    assertEqual(row.status, "delivered", "delivery delivered");
+    const detail = expectOk(await admin.get(`/api/admin/orders/${ctx.orderId}`), "order detail after delivery");
+    assertEqual(detail.order.delivery.status, "delivered", "admin order detail delivery status");
+    assert(detail.order.delivery.events.length >= 4, `expected delivery timeline events, got ${detail.order.delivery.events.length}`);
+    const customerView = expectOk(await customer.get(`/api/orders/${ctx.orderId}`), "customer order detail with delivery");
+    const cOrder = customerView.order || customerView;
+    assertEqual(cOrder.delivery?.status, "delivered", "customer sees delivered milestone");
+    assert(cOrder.delivery?.events?.length >= 1, "customer sees delivery timeline");
+    return `${detail.order.delivery.events.length} delivery events`;
+  });
+  await step("Vendor settlement can be requested, approved and marked paid; notifications link correctly", async () => {
+    const created = expectOk(await admin.post("/api/admin/settlements", { action: "create", vendorId: ctx.vendorId }), "create settlement", [201]);
+    const stl = created.settlement;
+    assert(stl?.id, "settlement id");
+    assert(stl.amountMinor > 0, "settlement amount should be positive");
+    ctx.settlementId = stl.id;
+    if (stl.status === "pending_approval") {
+      expectOk(await admin.post("/api/admin/settlements", { action: "approve", id: stl.id }), "approve settlement");
+    }
+    const ref = `E2E-PAYOUT-${TS}`;
+    const paid = expectOk(await admin.post("/api/admin/settlements", { action: "mark_paid", id: stl.id, reference: ref, note: "E2E payout recorded" }), "mark settlement paid");
+    assert(paid.message, "payout message");
+    const list = expectOk(await admin.get("/api/admin/settlements"), "settlement list");
+    const row = (list.settlements || []).find((s) => s.id === stl.id);
+    assertEqual(row?.status, "paid", "settlement paid status");
+    assertEqual(row?.reference || row?.payoutReference, ref, "payout reference saved");
+    // The admin notification raised on request must point at /admin/settlements, not the old payments tab.
+    const notes = expectOk(await admin.get("/api/notifications?audience=admin&limit=50"), "admin notifications");
+    const n = (notes.items || notes.notifications || []).find((x) => x.type === "settlement_requested" && String(x.body || "").includes(TS));
+    assert(n, "settlement notification for this vendor's request should exist");
+    assertEqual(n.link, "/admin/settlements", "settlement admin notification link");
+    return `${stl.id} · ${stl.amountMinor} minor · paid`;
+  });
+  await step("Reports API aggregates live sales, products, vendors, refunds and stock", async () => {
+    const d = expectOk(await admin.get("/api/admin/reports?range=30"), "admin reports");
+    assertEqual(d.range, "30", "range echo");
+    assertEqual(d.summary.paidOrders >= 1, true, "paid orders >= 1");
+    assert(d.summary.grossPaidMinor >= 100, "gross paid reflects E2E orders");
+    assert(d.summary.netMinor <= d.summary.grossPaidMinor, "net cannot exceed gross");
+    assert(d.daily.length >= 1, "daily series expected");
+    assert(d.topProducts.length >= 1, "top products expected");
+    assert(d.vendors.some((v) => v.id === ctx.vendorId && v.revenueMinor > 0), "vendor performance includes our vendor");
+    assert(d.inventory.published >= 1, "inventory counts expected");
+    assert(d.payments.length >= 1, "payment mix expected");
+    assert(d.deliveries.length >= 1, "delivery stats expected");
+    const all = expectOk(await admin.get("/api/admin/reports?range=all"), "all-time reports");
+    assertEqual(all.range, "all", "all range");
+    expectStatus(await anon.get("/api/admin/reports"), 401, "anonymous reports blocked");
+    return `30d paidOrders=${d.summary.paidOrders} gross=${d.summary.grossPaidMinor} top=${d.topProducts.length}`;
+  });
+  await step("Google sign-in endpoint redirects safely (or reports misconfiguration) without a server error", async () => {
+    const r = await anon.get("/api/auth/google?next=/account", { redirect: "manual" });
+    assert([302, 303, 307, 308].includes(r.status), `expected redirect, got HTTP ${r.status}`);
+    const loc = r.headers?.get?.("location") || "";
+    assert(/supabase\.co\/auth\/v1\/authorize|supabase\.in\/auth\/v1\/authorize|\/login\?oauth_error=/.test(loc), `unexpected redirect target: ${loc.slice(0, 120)}`);
+    return loc.includes("oauth_error") ? "redirected to login with oauth_error (provider not enabled)" : "redirected to Supabase authorize URL";
+  });
+
   /* =============================================================== support */
   section("Support chat, handover & admin inbox");
   await step("Customer starts a support chat and receives an assistant reply", async () => {

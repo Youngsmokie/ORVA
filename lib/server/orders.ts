@@ -317,6 +317,24 @@ export type OrderDetail = {
   history: any[];
   payments: any[];
   refunds: any[];
+  delivery: {
+    id: string;
+    status: string;
+    deliveryType: string;
+    recipientName: string;
+    recipientPhone: string;
+    addressText: string;
+    region: string;
+    riderName: string;
+    riderVehicle: string;
+    assignedAt: string | null;
+    pickedUpAt: string | null;
+    deliveredAt: string | null;
+    failedAt: string | null;
+    failureReason: string;
+    createdAt: string;
+    events: { id: string; status: string; note: string; actorType: string; createdAt: string }[];
+  } | null;
   customer?: { id: string; name: string; email: string; phone: string | null; status: string };
 };
 
@@ -324,7 +342,7 @@ export async function getOrderDetail(db: Db, orderId: string): Promise<OrderDeta
   const oRes = await db.query("SELECT * FROM orders WHERE id = $1", [orderId]);
   const o = oRes.rows[0];
   if (!o) return null;
-  const [items, fulfilments, history, payments, refunds, customer] = await Promise.all([
+  const [items, fulfilments, history, payments, refunds, customer, deliveries, deliveryEvents] = await Promise.all([
     db.query(
       `SELECT oi.*, v.business_name AS vendor_name, p.slug AS product_slug
        FROM order_items oi LEFT JOIN vendors v ON v.id = oi.vendor_id LEFT JOIN products p ON p.id = oi.product_id
@@ -336,8 +354,46 @@ export async function getOrderDetail(db: Db, orderId: string): Promise<OrderDeta
     db.query("SELECT id, reference, provider, mode, status, amount_minor, currency, channel, fees_minor, gateway_response, failure_reason, paid_at, split_type, split_applied, verify_response, created_at FROM payments WHERE order_id = $1 ORDER BY created_at DESC", [orderId]),
     db.query("SELECT * FROM refunds WHERE order_id = $1 ORDER BY created_at DESC", [orderId]),
     db.query("SELECT id, first_name, last_name, email, phone, status FROM customers WHERE id = $1", [o.customer_id]),
+    db.query(
+      `SELECT d.*, r.name AS rider_name, r.vehicle AS rider_vehicle
+       FROM deliveries d LEFT JOIN riders r ON r.id = d.rider_id WHERE d.order_id = $1 LIMIT 1`,
+      [orderId],
+    ),
+    db.query(
+      `SELECT e.id, e.status, e.note, e.actor_type, e.created_at
+       FROM delivery_events e WHERE e.delivery_id IN (SELECT id FROM deliveries WHERE order_id = $1)
+       ORDER BY e.created_at ASC`,
+      [orderId],
+    ),
   ]);
   const c = customer.rows[0];
+  const dv = deliveries.rows[0];
+  const delivery = dv
+    ? {
+        id: dv.id as string,
+        status: dv.status as string,
+        deliveryType: dv.delivery_type as string,
+        recipientName: (dv.recipient_name || "") as string,
+        recipientPhone: (dv.recipient_phone || "") as string,
+        addressText: (dv.address_text || "") as string,
+        region: (dv.region || "") as string,
+        riderName: (dv.rider_name || "") as string,
+        riderVehicle: (dv.rider_vehicle || "") as string,
+        assignedAt: dv.assigned_at ? new Date(dv.assigned_at).toISOString() : null,
+        pickedUpAt: dv.picked_up_at ? new Date(dv.picked_up_at).toISOString() : null,
+        deliveredAt: dv.delivered_at ? new Date(dv.delivered_at).toISOString() : null,
+        failedAt: dv.failed_at ? new Date(dv.failed_at).toISOString() : null,
+        failureReason: (dv.failure_reason || "") as string,
+        createdAt: new Date(dv.created_at).toISOString(),
+        events: deliveryEvents.rows.map((e) => ({
+          id: e.id as string,
+          status: e.status as string,
+          note: (e.note || "") as string,
+          actorType: e.actor_type as string,
+          createdAt: new Date(e.created_at).toISOString(),
+        })),
+      }
+    : null;
   return {
     id: o.id,
     orderNumber: o.order_number,
@@ -431,6 +487,7 @@ export async function getOrderDetail(db: Db, orderId: string): Promise<OrderDeta
       createdAt: new Date(r.created_at).toISOString(),
       processedAt: r.processed_at ? new Date(r.processed_at).toISOString() : null,
     })),
+    delivery,
     customer: c ? { id: c.id, name: `${c.first_name} ${c.last_name}`.trim(), email: c.email, phone: c.phone, status: c.status } : undefined,
   };
 }

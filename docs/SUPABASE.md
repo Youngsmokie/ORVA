@@ -42,9 +42,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 SUPABASE_SERVICE_ROLE_KEY=<service_role key>
 ```
 
-Aliases accepted: `SUPABASE_DB_URL` for the database, `SUPABASE_URL` and `SUPABASE_ANON_KEY`
-for the URL/key. Optional: `SUPABASE_MEDIA_BUCKET` (default `orva-media`),
-`SUPABASE_PRIVATE_BUCKET` (default `orva-private`), `DATABASE_POOL_MAX` (default `10`).
+Aliases accepted: `SUPABASE_DB_URL` for the database, `SUPABASE_URL`, `SUPABASE_ANON_KEY` and
+`SUPABASE_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the public key, and
+`SUPABASE_SECRET_KEY` for the server-only secret key. Optional: `SUPABASE_MEDIA_BUCKET` (default
+`orva-media`), `SUPABASE_PRIVATE_BUCKET` (default `orva-private`), `SUPABASE_JWKS_URL`,
+`DATABASE_POOL_MAX` (default `10`).
+
+> The Supabase URL/publishable/secret keys alone enable Storage, Auth and Realtime, but ORVA's
+> SQL data still uses embedded PGlite until `DATABASE_URL` (or `SUPABASE_DB_URL`) is set.
 
 `NEXT_PUBLIC_*` values are inlined at build time — rebuild after changing them.
 
@@ -98,7 +103,7 @@ product editor) are added to existing databases on boot.
 
 ### Apply the SQL files manually
 
-In the Supabase SQL Editor, run the files in order (`0001`, `0002`, `0003`) or use the CLI:
+In the Supabase SQL Editor, run the files in order (`0001`, `0002`, `0003`, `0004`) or use the CLI:
 
 ```bash
 supabase db push          # or: psql "$DATABASE_URL" -f supabase/migrations/0001_init.sql

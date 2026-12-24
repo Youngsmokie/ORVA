@@ -135,7 +135,7 @@ export default async function HomePage() {
             </div>
             <div style={{ textAlign: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/products/dune-ceramic-donut-vase.svg" alt="Dune ceramic donut vase" style={{ width: "100%", maxWidth: 300, margin: "0 auto", borderRadius: 18, background: "#f3eee6" }} />
+              <img src="/images/products/dune-ceramic-donut-vase.jpg" alt="Cream ceramic donut vase lit by soft window light" style={{ width: "100%", maxWidth: 340, margin: "0 auto", borderRadius: 18, display: "block", objectFit: "cover", aspectRatio: "1 / 1" }} />
             </div>
           </div>
         </div>

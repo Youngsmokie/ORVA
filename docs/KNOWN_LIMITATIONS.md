@@ -11,9 +11,10 @@ repository.
 | Storefront, shop filters, product pages, cart, checkout, account, support chat, policies, SEO routes | Implemented; exercised via HTTP E2E and page fetches against a running local server (PGlite + mock payments). No browser-automation visual regression suite. |
 | Admin panel (all sections), vendor portal, roles, TOTP 2FA, audit log | Implemented; exercised by `scripts/e2e.mjs` against a real running server. |
 | Paystack live/test API (init, verify, subaccounts, dynamic splits, refunds, webhooks) | Implemented to the documented API contract; **not exercised against a live Paystack account** because no keys were available in the build environment. Mock mode is fully tested; webhook HMAC verification and rejection paths are tested. Run the checklist in [`PAYSTACK.md`](PAYSTACK.md) with test keys before going live. |
-| Supabase Postgres as primary database | Implemented (`pg` Pool when `DATABASE_URL` is set, same schema as PGlite); **not exercised against a real Supabase project** here. All queries are standard Postgres and the schema is applied through `SCHEMA_SQL` / `0001_init.sql`. |
-| Supabase Storage & Realtime | Implemented with server-side service-role key and local fallbacks; **not exercised against a real Supabase project**. Bucket creation/verification, upload and signed/private download need a smoke test after credentials are added (see [`SUPABASE.md`](SUPABASE.md)). |
-| Supabase RLS policies (`0002_rls.sql`, `0003_storage.sql`) | Written and reviewed; not executed against Supabase in this environment. Validate with the anon-key checks in `SUPABASE.md`. |
+| Supabase hosted project (auth, storage, RLS, REST) | Linked hosted project `skjsuyinnjzpeetpfekv` was checked live with the keys in local `.env.local`: Auth health/settings and JWKS returned 200 (email provider enabled, Google provider **not** enabled); Storage buckets `orva-media` (public) and `orva-private` (private) exist; all five migrations are applied (`0001`–`0004` + `20261223182047`); after `0004_service_role_grants.sql` the server `service_role` key reads products, product_images, categories, vendors, orders, settlements, delivery_events and riders over REST (200). **All hosted tables contain 0 rows** and no upload/download smoke test was run against hosted buckets. |
+| Supabase Postgres as primary database | Implemented (`pg` Pool when `DATABASE_URL` is set, same schema as PGlite). Linking data is ready (`supabase/.temp/pooler-url` → `aws-1-eu-west-1.pooler.supabase.com:5432`, user `postgres.skjsuyinnjzpeetpfekv`), but `.env.local` has **no `DATABASE_URL`** yet, so this checkout still runs on embedded PGlite. Add the session-pooler URL with the database password from the Supabase dashboard to move storage to hosted Postgres. |
+| Supabase Storage & Realtime | Server-side service-role integration, bucket checks and local fallbacks are implemented; bucket existence was verified live, but upload, signed URL, private download and Realtime broadcast against the hosted project were not exercised. See [`SUPABASE.md`](SUPABASE.md). |
+| Supabase RLS policies (`0002_rls.sql`, `0003_storage.sql`) | Applied to the hosted project through the migration history; browser `anon` role is read-only and denied writes by policy. Negative anonymous-write checks against the hosted REST endpoint were not run in this environment. |
 | Email (Resend) and WhatsApp (Meta Cloud API) | Delivery code and logging exist; without credentials messages are logged as `skipped` and verification/reset links are returned in dev responses only (`devVerifyUrl`, `devResetUrl`). Real provider delivery is untested. |
 | AI shopping assistant | Works with any OpenAI-compatible endpoint when `AI_API_KEY` is set; otherwise a deterministic rules assistant answers from database records. Live model responses are untested here. |
 
@@ -110,8 +111,14 @@ repository.
   reference** (public pages via read-only fetches); no Jumia code, APIs, assets, branding, copy
   or data were copied or embedded, and the ORVA identity, navigation and visual language were not
   replaced.
-- Product/category imagery in the repository is original local SVG artwork, not photography.
-  There is no image editing/cropping/transformation pipeline or CDN resizing.
+- **Product imagery**: seeded demo products use curated editorial stock photos from Pexels
+  (free Pexels License), rendered to consistent 1200×1200 JPEGs by
+  `scripts/fetch-product-photos.mjs` and stored locally in `public/images/products/`. They are
+  generic illustrative shots, not photos of the exact demo inventory — replace with real product
+  photography in Admin → Products before launch. Source credits are in
+  [`PRODUCT_IMAGE_CREDITS.md`](PRODUCT_IMAGE_CREDITS.md). Category and hero artwork remains local
+  vector/illustration assets. There is no CDN image resizing pipeline; admin-uploaded images are
+  served from local/Supabase storage with browser-side CSS sizing.
 - The public site has no customer-generated photo uploads in reviews (text + rating only).
 - Contact, legal, social and registration details default to blank/bracketed placeholders and
   must be filled in Admin → Settings; the policy pages are templates and should be reviewed by

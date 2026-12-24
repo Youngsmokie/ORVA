@@ -466,8 +466,10 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 26px 20px; }
 .product-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
 .pcard { position: relative; display: flex; flex-direction: column; background: transparent; min-width: 0; }
-.pcard-media { position: relative; aspect-ratio: 1 / 1; background: var(--cream); border-radius: 12px; overflow: hidden; display: block; }
-.pcard-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0, 1); }
+.pcard-media { position: relative; aspect-ratio: 1 / 1; background: #e7dfd3; border-radius: 12px; overflow: hidden; display: block; }
+.pcard-media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(11, 27, 43, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.25); pointer-events: none; z-index: 1; transition: box-shadow 0.3s; }
+.pcard:hover .pcard-media::after { box-shadow: inset 0 0 0 1px rgba(11, 27, 43, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.pcard-media img { width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0, 1); }
 .pcard:hover .pcard-media img { transform: scale(1.045); }
 .pcard-badges { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; z-index: 2; }
 .pcard-wish {
@@ -662,8 +664,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .pagination .disabled { opacity: 0.4; }
 
 .pdp { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: start; padding: 26px 0 70px; }
-.gallery-main { aspect-ratio: 1 / 1; border-radius: var(--radius-lg); overflow: hidden; background: var(--cream); position: relative; }
-.gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-main { aspect-ratio: 1 / 1; border-radius: var(--radius-lg); overflow: hidden; background: #e7dfd3; position: relative; }
+.gallery-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(11, 27, 43, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.22); pointer-events: none; z-index: 1; }
+.gallery-main img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .gallery-thumbs { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .gallery-thumbs button { width: 76px; height: 76px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; background: var(--cream); }
 .gallery-thumbs button.active { border-color: var(--navy); }

@@ -11,6 +11,49 @@ const CATEGORIES = [
   { slug: "lifestyle", name: "Lifestyle", description: "Fragrance, accessories and rituals for a slower, better day.", image: "/images/cat-lifestyle.svg", order: 4 },
 ];
 
+// Product photography lives in public/images/products/<slug>.jpg and <slug>-2.jpg.
+// Alt text stays aligned with scripts/fetch-product-photos.mjs for accessibility.
+const PRODUCT_PHOTO_ALTS: Record<string, [string, string]> = {
+  "dune-ceramic-donut-vase": ["Cream ceramic donut vase lit by soft window light", "Beige ceramic donut vase styled on a wooden side table"],
+  "onyx-arch-table-lamp": ["Table lamp with an amber glass body and ivory shade beside linen curtains", "Close-up of the lamp's warm ivory shade and glass neck"],
+  "woven-accent-throw": ["Grey and cream striped woven throw folded on a sofa", "Neutral woven throws stacked to show their soft texture"],
+  "stoneware-pour-over-mug-set": ["Two cream stoneware mugs with satin glaze on a wooden ledge", "Detail of the stoneware mug's curved handle and glaze"],
+  "marble-vanity-tray": ["Marble vanity tray holding candles on a warm wooden dresser", "Close-up of the rounded marble tray edge and tray styling"],
+  "halo-wireless-headphones": ["Ivory wireless over-ear headphones on a soft neutral backdrop", "Wireless over-ear headphones shown with cushioned earcups"],
+  "pebble-bluetooth-speaker": ["Compact fabric-wrapped bluetooth speaker resting on warm wood", "Close-up of the speaker's woven fabric grille and controls"],
+  "echo-wireless-earbuds": ["White wireless earbuds and pebble charging case on a soft white surface", "Wireless earbuds resting open in their charging case in warm side light"],
+  "arc-fast-charging-dock": ["Smartphone standing on a sculptural desktop charging stand beside a laptop", "Close-up of the charging dock's weighted base and upright phone"],
+  "midnight-ribbon-gift-box": ["Two midnight-black keepsake gift boxes tied with white satin ribbon", "Detail of the satin ribbon bow on the midnight gift box"],
+  "linen-bound-journal": ["Linen-bound blank journal in creamy pages resting on a soft knitted throw", "Blank spiral-bound notebook with gold rings and a slim pen on a beige desk"],
+  "brass-signature-pen": ["Gold-toned pen resting on handwritten paper in warm window light", "Macro detail of the pen's polished nib"],
+  "celebration-gift-set": ["Ribboned gift box with a candle and folded knitwear in warm light", "Close-up of the pale satin bow and kraft gift wrapping"],
+  "amber-reed-diffuser": ["Amber glass reed diffuser with natural reeds on soft white linen", "Reed diffuser bottle with wooden cap and black reeds"],
+  "minimalist-stone-watch": ["Minimalist dark-dial wristwatch with a gunmetal mesh strap on a pale surface", "Close-up of the minimalist watch face and slim markers"],
+  "sahara-sunglasses": ["Round gold-rimmed sunglasses with smoke lenses on a dark surface", "Round sunglasses with a polished gold frame reflecting warm light"],
+  "shea-charcoal-soap-trio": ["Handmade shea, oatmeal and activated charcoal soap bars stacked on hessian", "Close-up of the natural marbled soap bars and charcoal bar"],
+  "cedar-amber-candle": ["Amber glass jar candle on a warm beige surface", "Cedar and amber candle lit with a soft flame"],
+  "lidded-woven-storage-basket": ["Lidded woven storage basket holding a folded cream throw by a bright window", "Woven lidded basket with a cotton tie and leather handles in a pale room"],
+  "hand-carved-serving-board": ["Round handled wooden serving board on a pale marble counter", "Long wooden serving board with a hanging hole and twine on marble"],
+  "borosilicate-glass-carafe": ["Clear glass carafe filled with water on a wooden tray with soft linen", "Close-up of the glass carafe's narrow neck and clean silhouette"],
+  "tactile-mechanical-keyboard": ["Compact mechanical keyboard with warm cream keycaps on a wooden desk", "Angled detail of the mechanical keyboard's tactile keycaps and case"],
+  "slim-10000-power-bank": ["Smartphone paired with a compact power bank on a pale stone surface", "Phone connected to a slim black power bank on a pale wooden table"],
+  "usb-c-multiport-hub": ["Aluminium USB-C multiport hub connected to a laptop on a wooden desk", "Minimal overhead view of a laptop linked to a USB-C hub on a white desk"],
+  "hand-stitched-card-holder": ["Hand-stitched tan leather card holder on a cream backdrop", "Hand-stitched dark brown leather card holder on a cream backdrop"],
+  "canvas-market-tote": ["Natural cotton canvas market tote hanging against a soft grey wall", "Structured canvas tote with contrast handles resting on a wooden bench"],
+  "coffee-tasting-flight": ["Pour-over coffee dripper, white mug and freshly ground beans on warm oak", "Pour-over coffee filter and roasted beans scattered across a wooden table"],
+  "ceremonial-tea-sampler": ["Loose-leaf tea sampler with a glass teapot, steel infuser and lemon tea cup", "Close-up of loose-leaf tea infusing beside a cup of tea with lemon"],
+  "satin-contour-sleep-mask": ["Silvery blue satin sleep mask resting on soft cream bedding", "Close-up of the satin sleep mask's smooth fabric and gathered strap"],
+  "shea-hand-nourishing-cream": ["Blush-toned hand cream tube standing on a pale marble ledge", "Shea hand cream tube styled on white marble with a small gold cap"],
+};
+
+export function productPhotoUrl(slug: string, index = 0): string {
+  return `/images/products/${slug}${index === 0 ? "" : `-${index + 1}`}.jpg`;
+}
+
+export function productPhotoAlt(slug: string, index = 0, fallback = "Product photo"): string {
+  return PRODUCT_PHOTO_ALTS[slug]?.[index] ?? fallback;
+}
+
 const VENDORS = [
   {
     slug: "sankofa-sound", email: "sankofa@example.com", owner: "Kofi Asare", business: "Sankofa Sound", category: "Electronics", location: "East Legon, Accra", city: "Accra", region: "Greater Accra",
@@ -165,6 +208,77 @@ const PRODUCTS: SeedProduct[] = [
   },
 ];
 
+// Added in the catalogue expansion: applied to fresh seeds and synced into existing databases.
+const ADDITIONAL_PRODUCTS: SeedProduct[] = [
+  {
+    slug: "lidded-woven-storage-basket", name: "Lidded Woven Storage Basket", category: "home-living", vendor: "adinkra-home", price: 230, compareAt: 260, stock: 24, featured: true, daysAgo: 5,
+    short: "A hand-woven lidded basket with leather handles for throws, laundry or small toys.",
+    description: "Woven by artisans in Bolgatanga from durable elephant grass and finished with soft leather handles, this lidded basket brings quiet order to any room. Its fitted lid keeps contents neat and dust-free.\n\n• Hand-woven elephant grass with leather handles\n• Medium: 32 cm diameter × 38 cm height\n• Large: 38 cm diameter × 45 cm height\n• Spot clean with a damp cloth; air dry away from direct sun\n• Each basket is hand-woven, so shape and tone vary slightly",
+    variants: { name1: "Size", values1: [["Medium", 0, 14], ["Large", 5000, 10]] },
+  },
+  {
+    slug: "hand-carved-serving-board", name: "Hand-Carved Serving Board", category: "home-living", vendor: "adinkra-home", price: 175, compareAt: 200, stock: 26, featured: false, daysAgo: 12,
+    short: "A solid teak serving board shaped and finished by hand, with a hanging hole.",
+    description: "Cut from a single plank of sustainably sourced teak and shaped by hand in Accra, this serving board moves easily from kitchen prep to a table spread of breads and cheeses. The rounded handle makes it easy to hang when not in use.\n\n• Solid teak wood, food-safe oil finish\n• Dimensions: 38 × 18 × 1.8 cm\n• Rounded handle with hanging hole\n• Hand wash in warm soapy water and dry immediately\n• Re-oil monthly with food-grade mineral or coconut oil\n• Natural grain varies from board to board",
+  },
+  {
+    slug: "borosilicate-glass-carafe", name: "Borosilicate Glass Carafe", category: "home-living", vendor: "adinkra-home", price: 145, stock: 32, featured: false, daysAgo: 18,
+    short: "A light, hand-blown glass carafe with a quiet silhouette for water, juice or flowers.",
+    description: "Blown from heat-resistant borosilicate glass, this carafe is light in hand and clear enough to showcase water, iced tea or a few flowers from the garden. The narrow neck holds a steady pour; the two-glass set includes a matching tumbler.\n\n• Borosilicate glass, heat resistant up to 120°C\n• 1 L carafe, 18 cm height\n• Two-glass set includes one 300 ml tumbler\n• Dishwasher safe; hand wash recommended\n• Not suitable for stovetop or open flame",
+    variants: { name1: "Set", values1: [["Carafe only", 0, 20], ["Carafe + 2 glasses", 6000, 12]] },
+  },
+  {
+    slug: "tactile-mechanical-keyboard", name: "Tactile Mechanical Keyboard", category: "electronics", vendor: "sankofa-sound", price: 540, compareAt: 620, stock: 18, featured: true, daysAgo: 7,
+    short: "A compact 68-key mechanical keyboard with warm cream keycaps and a soft, quiet thock.",
+    description: "A desk companion built for long writing sessions. The aluminium case, gasket mount and pre-lubed tactile switches give every keystroke a soft, rounded response without disturbing the room. Connects over Bluetooth to three devices, 2.4 GHz, or USB-C.\n\n• 68-key compact layout, tactile switches\n• Gasket-mounted aluminium case with sound-dampening foam\n• PBT keycaps in warm cream and ink tones\n• Tri-mode: Bluetooth 5.1 (3 devices), 2.4 GHz, wired USB-C\n• Approx. 3,000 mAh battery; up to 120 hours with backlight off\n• Includes keycap puller, USB-C cable and quick-start guide\n• 12-month local warranty via Sankofa Sound",
+    delivery: "Ships from Sankofa Sound in Accra within 24 hours of payment. Delivered in 1–3 business days in Greater Accra, 2–5 business days nationwide.",
+  },
+  {
+    slug: "slim-10000-power-bank", name: "Slim 10,000 mAh Power Bank", category: "electronics", vendor: "sankofa-sound", price: 185, compareAt: 220, stock: 40, featured: false, daysAgo: 14,
+    short: "A pocket-thin 10,000 mAh power bank with 20 W USB-C fast charging.",
+    description: "Small enough for a jacket pocket and powerful enough to charge a phone three times over. The Slim delivers 20 W USB-C PD output and a 18 W USB-A port, and recharges itself quickly between trips.\n\n• 10,000 mAh capacity, 20 W USB-C PD output\n• Additional 18 W USB-A port\n• Digital indicator for remaining charge\n• Recharges in about 4 hours with a 20 W charger\n• Includes USB-C to USB-C cable and travel pouch\n• Airline-friendly capacity; over-charge and short-circuit protection",
+    delivery: "Ships from Sankofa Sound in Accra within 24 hours of payment. Delivered in 1–3 business days in Greater Accra, 2–5 business days nationwide.",
+  },
+  {
+    slug: "usb-c-multiport-hub", name: "USB-C Multiport Hub", category: "electronics", vendor: "sankofa-sound", price: 260, stock: 28, featured: false, daysAgo: 20,
+    short: "A seven-port aluminium hub that adds HDMI, card readers and fast data to any USB-C laptop.",
+    description: "Turn one USB-C port into a full desk setup. The sculpted aluminium hub adds 4K HDMI, gigabit Ethernet, two USB-A ports, USB-C data, SD and microSD readers — all in a slim body that travels in a laptop sleeve.\n\n• HDMI up to 4K at 30 Hz\n• Gigabit Ethernet, 2× USB-A 3.2 Gen 1, USB-C data\n• SD and microSD UHS-I card readers\n• 100 W USB-C pass-through charging\n• Plug and play with Windows, macOS, iPadOS and Android\n• Aluminium casing; braided 20 cm tail\n• 12-month local warranty via Sankofa Sound",
+    delivery: "Ships from Sankofa Sound in Accra within 24 hours of payment. Delivered in 1–3 business days in Greater Accra, 2–5 business days nationwide.",
+  },
+  {
+    slug: "hand-stitched-card-holder", name: "Hand-Stitched Card Holder", category: "gifts", vendor: "nkyea-studio", price: 150, stock: 34, featured: false, daysAgo: 10,
+    short: "A slim vegetable-tanned leather card holder, cut and saddle-stitched by hand.",
+    description: "Made for the person who carries only the essentials. Four card slots and a central pocket for folded notes sit in a slim profile that slips into a front pocket. The vegetable-tanned leather is burnished at the edges and softens into a rich patina with daily use.\n\n• Full-grain vegetable-tanned leather\n• Four card slots and a central note pocket\n• Hand-saddle-stitched with waxed linen thread\n• Dimensions: 10.5 × 7.5 cm\n• Choice of tan or espresso\n• Arrives in a cotton dust bag; no plastic packaging",
+    variants: { name1: "Colour", values1: [["Tan", 0, 20], ["Espresso", 0, 14]] },
+  },
+  {
+    slug: "canvas-market-tote", name: "Canvas Market Tote", category: "gifts", vendor: "adinkra-home", price: 140, compareAt: 165, stock: 42, featured: false, daysAgo: 8,
+    short: "A sturdy organic-cotton tote with an inside pocket and reinforced leather handles.",
+    description: "Built for market runs, beach days and everyday errands, this roomy tote is cut from heavyweight organic cotton canvas and finished with vegetable-tanned leather handles. A boxed base helps it stand upright, and an interior pocket keeps keys and phone in reach.\n\n• 16 oz organic cotton canvas, unbleached\n• Dimensions: 38 × 40 × 12 cm; handle drop 24 cm\n• Reinforced leather handles and base gusset\n• Interior slip pocket; magnetic closure\n• Machine wash cold on gentle, air dry\n• Holds up to 12 kg",
+  },
+  {
+    slug: "coffee-tasting-flight", name: "Coffee Tasting Flight", category: "lifestyle", vendor: "nkyea-studio", price: 245, stock: 30, featured: true, daysAgo: 3,
+    short: "Three single-origin Ghanaian roasts with a glass pour-over dripper and paper filters.",
+    description: "A slow-morning tour of three small-lot coffees roasted in Accra — bright Volta highlands, rounded Ashanti honey and deep cocoa-toned forest blend. Each is ground to order or supplied as whole beans, with a glass dripper and filters to brew them at home.\n\n• 3 × 150 g single-origin coffees\n• Glass pour-over dripper + 40 natural paper filters\n• Tasting card with origin, notes and brew recipe\n• Choice of whole bean or ground for filter\n• Roasted to order and dispatched within 24 hours\n• Best enjoyed within 6 weeks of roasting",
+    variants: { name1: "Grind", values1: [["Whole bean", 0, 18], ["Filter ground", 0, 12]] },
+  },
+  {
+    slug: "ceremonial-tea-sampler", name: "Ceremonial Tea Sampler", category: "lifestyle", vendor: "nkyea-studio", price: 195, stock: 32, featured: false, daysAgo: 16,
+    short: "Six loose-leaf teas — from bright hibiscus to grassy green — with a steel infuser.",
+    description: "Six generous pouches of loose-leaf tea make this a gentle way to explore a new ritual. From tart hibiscus and ginger to sencha, rooibos, jasmine green and a smoky black, each is packed in a resealable kraft pouch with steeping notes.\n\n• 6 × 40 g loose-leaf teas\n• Includes stainless-steel ball infuser tongs\n• Notes: hibiscus, ginger, sencha, rooibos, jasmine green, smoky black\n• Caffeine-free options included\n• Resealable, plastic-free kraft pouches\n• Steeping guide inside the lid",
+  },
+  {
+    slug: "satin-contour-sleep-mask", name: "Satin Contour Sleep Mask", category: "lifestyle", vendor: "nkyea-studio", price: 95, stock: 48, featured: false, daysAgo: 24,
+    short: "A padded satin eye mask with contoured eye cups and a soft adjustable strap.",
+    description: "A small ritual for deeper rest. The padded contour cups sit away from the eyes so there is no pressure or smudged skincare, while the silky satin front feels cool and gentle against the skin. An adjustable strap keeps it comfortably in place all night.\n\n• Mulberry satin front, breathable cotton lining\n• Contoured padded eye cups block light without pressure\n• Adjustable elastic strap with soft slider\n• One size fits most adults\n• Hand wash cold, dry flat; do not bleach\n• Includes a matching satin travel pouch",
+  },
+  {
+    slug: "shea-hand-nourishing-cream", name: "Shea Hand Nourishing Cream", category: "lifestyle", vendor: "nkyea-studio", price: 85, compareAt: 100, stock: 56, featured: false, daysAgo: 19,
+    short: "A rich, fast-absorbing hand cream with unrefined shea butter and a clean cedar-amber scent.",
+    description: "Blended in Kumasi with unrefined shea butter, coconut oil and vitamin E, this rich cream melts into dry hands without a greasy finish. A soft trace of cedarwood and amber leaves a calm, clean scent that lingers lightly.\n\n• 60 ml aluminium tube; recyclable cap\n• Key ingredients: unrefined shea butter, coconut oil, glycerin, vitamin E\n• Notes: cedarwood, amber, soft citrus\n• Free from parabens, mineral oil and synthetic dyes\n• Scented with essential oils and phthalate-free fragrance\n• Patch test on a small area first; for external use only",
+  },
+];
+
 const DEMO_CUSTOMERS = [
   { first: "Ama", last: "Mensah", email: "ama@example.com", phone: "024 555 0101", city: "East Legon", region: "Greater Accra", line1: "14 Boundary Road, East Legon", label: "Home" },
   { first: "Kwame", last: "Boateng", email: "kwame@example.com", phone: "020 555 0102", city: "Kumasi", region: "Ashanti", line1: "7 Ahodwo Roundabout", label: "Home" },
@@ -184,6 +298,37 @@ type SeedOrder = {
 
 export const DEMO_PASSWORD = "OrvaDemo123";
 export const VENDOR_DEMO_PASSWORD = "VendorDemo123";
+
+/**
+ * Upgrades the demo catalogue's generated SVG placeholders to the curated
+ * product photography shipped in public/images/products/. Runs once per
+ * database and never overwrites images an admin has replaced with uploads.
+ */
+export async function syncDemoProductPhotos(db: Db): Promise<void> {
+  const done = await db.query<{ value: any }>("SELECT value FROM settings WHERE key = 'catalog_photos_v2'");
+  if (done.rows[0]) return;
+  await db.tx(async (q) => {
+    await q.query("SELECT pg_advisory_xact_lock(hashtext('orva_catalog_photos_v2'))");
+    const again = await q.query<{ value: any }>("SELECT value FROM settings WHERE key = 'catalog_photos_v2'");
+    if (again.rows[0]) return;
+
+    for (const [slug, alts] of Object.entries(PRODUCT_PHOTO_ALTS)) {
+      const oldPrimary = `/images/products/${slug}.svg`;
+      const oldAlternate = `/images/products/${slug}-2.svg`;
+      await q.query("UPDATE product_images SET url = $3, alt = $4 WHERE url = $2 AND product_id IN (SELECT id FROM products WHERE slug = $1)", [
+        slug, oldPrimary, productPhotoUrl(slug, 0), alts[0],
+      ]);
+      await q.query("UPDATE product_images SET url = $3, alt = $4 WHERE url = $2 AND product_id IN (SELECT id FROM products WHERE slug = $1)", [
+        slug, oldAlternate, productPhotoUrl(slug, 1), alts[1],
+      ]);
+      await q.query("UPDATE order_items SET image_url = $2 WHERE image_url = $1", [oldPrimary, productPhotoUrl(slug, 0)]);
+    }
+
+    await q.query("INSERT INTO settings (key, value) VALUES ('catalog_photos_v2', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", [
+      JSON.stringify({ version: 2, appliedAt: new Date().toISOString(), products: Object.keys(PRODUCT_PHOTO_ALTS).length }),
+    ]);
+  });
+}
 
 function ago(days: number, hour = 10, minute = 15): Date {
   const d = new Date();
@@ -263,7 +408,12 @@ async function seedCatalog(q: Queryable): Promise<void> {
       ]);
     }
   }
-  for (const p of PRODUCTS) {
+  await seedProducts(q, PRODUCTS, vendorIds, catIds);
+  await seedProducts(q, ADDITIONAL_PRODUCTS, vendorIds, catIds);
+}
+
+async function seedProducts(q: Queryable, list: SeedProduct[], vendorIds: Map<string, string>, catIds: Map<string, string>): Promise<void> {
+  for (const p of list) {
     const id = newId("prd");
     const created = ago(p.daysAgo, 9 + (p.slug.length % 8));
     await q.query(
@@ -290,12 +440,12 @@ async function seedCatalog(q: Queryable): Promise<void> {
     await q.query("INSERT INTO product_images (id, product_id, url, alt, sort_order, created_at) VALUES ($1,$2,$3,$4,0,$5), ($6,$2,$7,$8,1,$5)", [
       newId("pim"),
       id,
-      `/images/products/${p.slug}.svg`,
-      p.name,
+      productPhotoUrl(p.slug, 0),
+      productPhotoAlt(p.slug, 0, p.name),
       created,
       newId("pim"),
-      `/images/products/${p.slug}-2.svg`,
-      `${p.name} — alternate view`,
+      productPhotoUrl(p.slug, 1),
+      productPhotoAlt(p.slug, 1, `${p.name} — alternate view`),
     ]);
     if (p.variants) {
       const v = p.variants;
@@ -321,6 +471,39 @@ async function seedCatalog(q: Queryable): Promise<void> {
       }
     }
   }
+}
+
+/**
+ * Adds the catalogue-expansion products to an already-seeded database (local PGlite
+ * or hosted Supabase Postgres) exactly once. Fresh installs already receive them
+ * via bootstrapSeed, so this is a no-op there.
+ */
+export async function syncExpandedCatalog(db: Db): Promise<void> {
+  const done = await db.query<{ value: any }>("SELECT value FROM settings WHERE key = 'catalog_expansion_v1'");
+  if (done.rows[0]) return;
+  await db.tx(async (q) => {
+    await q.query("SELECT pg_advisory_xact_lock(hashtext('orva_catalog_expansion_v1'))");
+    const again = await q.query<{ value: any }>("SELECT value FROM settings WHERE key = 'catalog_expansion_v1'");
+    if (again.rows[0]) return;
+
+    const existing = await q.query<{ slug: string }>("SELECT slug FROM products");
+    const existingSlugs = new Set(existing.rows.map((r) => r.slug));
+    const missing = ADDITIONAL_PRODUCTS.filter((p) => !existingSlugs.has(p.slug));
+
+    if (missing.length) {
+      const [vendors, cats] = await Promise.all([
+        q.query<{ id: string; slug: string }>("SELECT id, slug FROM vendors"),
+        q.query<{ id: string; slug: string }>("SELECT id, slug FROM categories"),
+      ]);
+      const vendorIds = new Map(vendors.rows.map((v) => [v.slug, v.id]));
+      const catIds = new Map(cats.rows.map((c) => [c.slug, c.id]));
+      await seedProducts(q, missing, vendorIds, catIds);
+    }
+
+    await q.query("INSERT INTO settings (key, value) VALUES ('catalog_expansion_v1', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", [
+      JSON.stringify({ version: 1, added: missing.map((p) => p.slug), appliedAt: new Date().toISOString() }),
+    ]);
+  });
 }
 
 /* ------------------------------------------------------------- demo history --- */
@@ -521,7 +704,7 @@ async function createSeedOrder(
     await q.query(
       `INSERT INTO order_items (id, order_id, product_id, variant_id, vendor_id, product_name, variant_label, sku, image_url, unit_price_minor, compare_at_price_minor, quantity, line_total_minor, commission_rate, commission_minor, vendor_earn_minor, orva_earn_minor, created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-      [itemId, orderId, p.id, v?.id || null, p.vendor_id, p.name, label, v?.sku || p.sku, `/images/products/${p.slug}.svg`, it.unit, p.compare_at_price_minor, it.qty, it.lineTotal, rate, commission, vendorEarn, orvaEarn, placed],
+      [itemId, orderId, p.id, v?.id || null, p.vendor_id, p.name, label, v?.sku || p.sku, productPhotoUrl(p.slug, 0), it.unit, p.compare_at_price_minor, it.qty, it.lineTotal, rate, commission, vendorEarn, orvaEarn, placed],
     );
     if (!orderItemByCustomerProduct.has(`${customerId}:${p.id}`) && paid && plan.status !== "refunded") {
       orderItemByCustomerProduct.set(`${customerId}:${p.id}`, itemId);

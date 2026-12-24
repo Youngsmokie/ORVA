@@ -1,10 +1,11 @@
-// Generates ORVA's original editorial-style SVG artwork (category covers + product images).
+// Generates ORVA's original editorial-style SVG category covers.
+// Product photography is handled separately by scripts/fetch-product-photos.mjs.
 // Run: node scripts/generate-images.mjs
 import fs from "node:fs";
 import path from "node:path";
 
 const OUT = path.join(process.cwd(), "public", "images");
-fs.mkdirSync(path.join(OUT, "products"), { recursive: true });
+fs.mkdirSync(OUT, { recursive: true });
 
 const CREAM = { bg1: "#f1e9dd", bg2: "#d9cdbd", floor: "#c9b9a5", accent: "#0b1b2b", metal: "#b79256" };
 const NAVY = { bg1: "#16304a", bg2: "#08131f", floor: "#050c14", accent: "#f1e9dd", metal: "#d6b25e" };
@@ -379,33 +380,4 @@ for (const [name, svg] of Object.entries(CATEGORY_IMAGES)) {
   fs.writeFileSync(path.join(OUT, `${name}.svg`), svg, "utf8");
 }
 
-export const PRODUCTS = [
-  { slug: "dune-ceramic-donut-vase", motif: "vase", palette: SAND },
-  { slug: "onyx-arch-table-lamp", motif: "lamp", palette: SAND },
-  { slug: "woven-accent-throw", motif: "throw", palette: SAND },
-  { slug: "stoneware-pour-over-mug-set", motif: "mug", palette: SAND },
-  { slug: "marble-vanity-tray", motif: "tray", palette: SAND },
-  { slug: "halo-wireless-headphones", motif: "headphones", palette: NAVY },
-  { slug: "pebble-bluetooth-speaker", motif: "speaker", palette: NAVY },
-  { slug: "echo-wireless-earbuds", motif: "earbuds", palette: SAND },
-  { slug: "arc-fast-charging-dock", motif: "charger", palette: NAVY },
-  { slug: "midnight-ribbon-gift-box", motif: "giftbox", palette: SAND },
-  { slug: "linen-bound-journal", motif: "journal", palette: SAND },
-  { slug: "brass-signature-pen", motif: "pen", palette: SAND },
-  { slug: "celebration-gift-set", motif: "giftset", palette: NAVY },
-  { slug: "amber-reed-diffuser", motif: "diffuser", palette: NAVY },
-  { slug: "minimalist-stone-watch", motif: "watch", palette: SAND },
-  { slug: "sahara-sunglasses", motif: "sunglasses", palette: NAVY },
-  { slug: "shea-charcoal-soap-trio", motif: "soap", palette: SAND },
-  { slug: "cedar-amber-candle", motif: "candle", palette: SAND },
-];
-
-for (const p of PRODUCTS) {
-  const main = render(p.motif, p.palette, false);
-  const altPalette = p.palette === NAVY ? SAND : NAVY;
-  const alt = render(p.motif, altPalette, true);
-  fs.writeFileSync(path.join(OUT, "products", `${p.slug}.svg`), main, "utf8");
-  fs.writeFileSync(path.join(OUT, "products", `${p.slug}-2.svg`), alt, "utf8");
-}
-
-console.log(`Generated ${Object.keys(CATEGORY_IMAGES).length} category covers and ${PRODUCTS.length * 2} product images.`);
+console.log(`Generated ${Object.keys(CATEGORY_IMAGES).length} category covers. Product photos live in public/images/products/ (see scripts/fetch-product-photos.mjs).`);

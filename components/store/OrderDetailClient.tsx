@@ -39,6 +39,34 @@ type Order = {
   history: any[];
   payments: any[];
   refunds: any[];
+  delivery?: {
+    id: string;
+    status: string;
+    deliveryType: string;
+    recipientName: string;
+    recipientPhone: string;
+    addressText: string;
+    region: string;
+    riderName: string;
+    riderVehicle: string;
+    assignedAt: string | null;
+    pickedUpAt: string | null;
+    deliveredAt: string | null;
+    failedAt: string | null;
+    failureReason: string;
+    createdAt: string;
+    events: { id: string; status: string; note: string; actorType: string; createdAt: string }[];
+  } | null;
+};
+
+const DELIVERY_STATUS_LABEL: Record<string, string> = {
+  unassigned: "Unassigned — awaiting rider",
+  assigned: "Rider assigned",
+  picked_up: "Picked up",
+  in_transit: "In transit",
+  delivered: "Delivered",
+  failed: "Delivery failed",
+  cancelled: "Cancelled",
 };
 
 export function OrderDetailClient({ initialOrder, signedIn }: { initialOrder: Order; signedIn: boolean }) {
@@ -320,6 +348,42 @@ export function OrderDetailClient({ initialOrder, signedIn }: { initialOrder: Or
               </p>
             ) : null}
           </section>
+
+          {order.delivery ? (
+            <section className="panel card-pad mb-2">
+              <div className="panel-head" style={{ marginBottom: 10 }}>
+                <h2 className="serif" style={{ fontSize: "1.5rem", fontWeight: 500, margin: 0 }}>
+                  Rider delivery
+                </h2>
+                <span className={`badge badge-${badgeTone(order.delivery.status)}`}>{DELIVERY_STATUS_LABEL[order.delivery.status] || order.delivery.status}</span>
+              </div>
+              <p className="muted small" style={{ margin: "0 0 8px" }}>
+                {order.delivery.deliveryType === "pickup" ? "Pickup" : "Door delivery"}
+                {order.delivery.riderName ? ` · Rider: ${order.delivery.riderName}${order.delivery.riderVehicle ? ` (${order.delivery.riderVehicle})` : ""}` : " · A rider has not been assigned yet."}
+              </p>
+              {order.delivery.failureReason ? (
+                <div className="notice danger small mb-2" role="status">
+                  Delivery issue: {order.delivery.failureReason}
+                </div>
+              ) : null}
+              {order.delivery.events.length > 0 ? (
+                <div className="timeline">
+                  {order.delivery.events.map((e) => (
+                    <div key={e.id} className="timeline-item">
+                      <span className="dot" />
+                      <div>
+                        <strong className="small">{DELIVERY_STATUS_LABEL[e.status] || (e.status === "created" ? "Delivery record created" : e.status.replace(/_/g, " "))}</strong>
+                        <span className="muted tiny" style={{ display: "block" }}>
+                          {formatDateTime(e.createdAt)}
+                        </span>
+                        {e.note ? <p className="small" style={{ margin: "3px 0 0" }}>{e.note}</p> : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
           {order.fulfilments?.length > 0 ? (
             <section className="panel card-pad mb-2">

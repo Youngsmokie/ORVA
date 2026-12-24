@@ -20,6 +20,7 @@ export const GET = route(async () => {
     integrations: {
       payments: { mode: pm.mode, paystackMode: pm.paystackMode, hasSecretKey: Boolean(pm.secretKey), hasPublicKey: Boolean(pm.publicKey), mockAllowed: pm.mockAllowed },
       supabase: { hasUrl: Boolean(sb.url), hasAnonKey: Boolean(sb.anonKey), hasServiceRoleKey: Boolean(sb.serviceRoleKey), hasDatabaseUrl: Boolean(getDatabaseUrl()), sdkReady: Boolean(sb.url && sb.anonKey && sb.serviceRoleKey), storageReady: Boolean(sb.url && sb.serviceRoleKey), configured: Boolean(sbRt?.url || process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) },
+      supabaseEnvKeys: Boolean((process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_JWKS_URL || "").trim()),
       ai: { configured: Boolean((process.env.AI_API_KEY || "").trim()), model: (process.env.AI_MODEL || "gpt-4o-mini").trim(), baseUrl: (process.env.AI_BASE_URL || "https://api.openai.com/v1").trim() },
       email: { configured: Boolean((process.env.RESEND_API_KEY || "").trim()), from: (process.env.EMAIL_FROM || "").trim() || "(not set)" },
       whatsapp: { configured: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || "").trim() && (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim()) },

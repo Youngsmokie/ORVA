@@ -480,6 +480,17 @@ export async function finalizePaymentSuccess(
   } else if (outcome.late && !outcome.alreadyProcessed && outcome.order) {
     await afterLatePayment(db, pay, outcome.order as unknown as OrderRow);
   }
+  // Every successfully paid order gets a delivery record automatically so it is
+  // ready for rider assignment on the logistics board. Best-effort: a failure here
+  // never blocks the confirmed payment (admins can still book it manually).
+  if (outcome.order && !outcome.late) {
+    try {
+      const { ensureDeliveryForOrder } = await import("./deliveries");
+      await ensureDeliveryForOrder(db, outcome.order.id, { type: "system" });
+    } catch (err) {
+      console.error("[orva:payments] could not create delivery record", err instanceof Error ? err.message : err);
+    }
+  }
   return result;
 }
 

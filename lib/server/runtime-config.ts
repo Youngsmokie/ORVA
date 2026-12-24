@@ -81,8 +81,8 @@ function clean(v: string | undefined): string {
 export function getSupabaseConfig(): SupabaseEffectiveConfig {
   const rt = getRuntimeConfig().supabase;
   const envUrl = clean(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL);
-  const envAnon = clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY);
-  const envService = clean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const envAnon = clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY);
+  const envService = clean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY);
   const rtUrl = clean(rt?.url);
   const url = envUrl || rtUrl;
   const anonKey = envAnon || clean(rt?.anonKey);

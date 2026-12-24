@@ -49,7 +49,7 @@ The script prints one line per check (`✓` / `✗`), a summary, and the artifac
 Example summary line:
 
 ```
-ORVA E2E complete: 98/98 checks passed, 0 failed
+ORVA E2E complete: 104/104 checks passed, 0 failed
 ```
 
 ### Good to know
@@ -87,10 +87,11 @@ ORVA E2E complete: 98/98 checks passed, 0 failed
 | **Vendor lifecycle** | Apply (verification link issued) → pending vendor dashboard locked (403) → admin approves (mock subaccount `ACCT_mock_…`, `isMock=true`) → private PDF upload → fake PDF rejected by magic-byte check → anonymous download denied, admin download returns the PDF → vendor creates product (pending) → hidden publicly (404) → admin approves → public → vendor notification. |
 | **Customer & mock payments** | Register; add to bag; place order (pending, stock reserved); order not paid before settlement; mock success settles; replay is idempotent (single successful payment, no double stock decrement); allocations are `simulated`/`is_mock`, `splitApplied=false`; failure releases stock and sets `payment_failed`; **a second paid order containing an independent vendor's product with an `Ashanti` address is charged standard delivery + the configured Ashanti regional surcharge** (total checked server-side); order lookup by number + email works, wrong email 404. |
 | **Fulfilment & refunds** | Admin transitions processing → shipped → delivered → completed with history; vendor dashboard shows the paid vendor order + positive earnings; partial refund settles in mock mode; refund ledger + reconcile; support role blocked from refunds. |
+| **Riders, deliveries, settlements & reports** | A paid order automatically gets an unassigned delivery record on the admin logistics board; admin adds an active rider and assigns them; rider portal login + scoped delivery list (anonymous → 401); rider moves `picked_up → in_transit → delivered`; admin order detail and the customer order detail expose the delivery status and timeline events; vendor settlement requested → approved → marked paid with payout reference; admin settlement notification links to `/admin/settlements`; `/api/admin/reports` aggregates paid sales, daily series, products, vendors, payments, refunds, deliveries and stock (anonymous → 401); `/api/auth/google` redirects safely or explains misconfiguration. |
 | **Payments ledger & webhooks** | Ledger lists the payment with `provider=mock`, `splitApplied=false`, allocations; invalid HMAC → 401 and logged as `invalid_signature`; missing signature → 401; (when `PAYSTACK_SECRET_KEY` is set) valid-signature unsupported event acknowledged and duplicate ignored; verify endpoint cannot flip a failed mock payment. |
 | **Support** | Chat start with assistant reply; handover to human; customer message stays queued; admin inbox shows transcript + context; agent reply visible to customer; resolve; contact form creates a human conversation, resolves/reopens. |
 | **Notifications** | Customer receives order/payment notifications; mark-all-read clears unread count. |
-| **Admin dashboards & views** | Overview KPIs/series/recent orders; orders, products, vendors, customers, refunds, support, settings, audit, staff, account endpoints; order detail shape (`order` with `items`, `payments`, `refunds`, `history`, `fulfilments`, `deliveryAddress`; plus top-level `allocations` and `webhooks`, both derived from real payment/commission/webhook rows); vendor detail with documents + subaccount. |
+| **Admin dashboards & views** | Overview KPIs/series/recent orders; orders, products, vendors, customers, refunds, support, settings, audit, staff, account endpoints; order detail shape (`order` with `items`, `payments`, `refunds`, `history`, `fulfilments`, `delivery` + `delivery.events`, `deliveryAddress`; plus top-level `allocations` and `webhooks`, both derived from real payment/commission/webhook rows); vendor detail with documents + subaccount. |
 | **Settings** | Save site setting and read back; invalid commission rate (99) rejected and not persisted; restore original. |
 | **Supabase integration API** | Status reports health/checks/database/config without secrets; test action; invalid URL and malformed anon key rejected; unreachable DB URL rejected before saving; bucket creation refused when storage is unconfigured. |
 | **Team, roles & 2FA** | Super admin creates support staff; support signs in; support reads inbox; support gets 403 on refunds, settings, products, staff list, Supabase, flags, order status; support can reply/resolve; TOTP setup/enable; login without code → 428, wrong code rejected, correct code works; disable with password + code; profile rename; self-deactivation refused; deactivate revokes session and blocks login, reactivate restores; password reset invalidates old password; unknown staff id → 404. |
@@ -166,26 +167,45 @@ Run the server with `SEED_DEMO=true` on a fresh database and walk through:
 ## 4. Last verified local run
 
 Environment: Windows, Node 24, local PGlite database, `ALLOW_MOCK_PAYMENTS=true`, `SEED_DEMO=true`,
-no Paystack or Supabase credentials (valid-signature webhook check skipped).
+Supabase URL + publishable/secret keys present in `.env.local` (hosted Supabase checked
+separately; no `DATABASE_URL` yet), no live Paystack/Resend/WhatsApp/AI credentials (valid-signature
+webhook check skipped as documented).
 
-- `npm run typecheck` — passed (exit 0).
-- `npm run build` — passed (`Compiled successfully`, 29 static pages generated); production server
-  started with `next start` on a fresh, demo-seeded database with no admin account yet.
-- `npm run test:e2e` against the **production build** — **98/98 checks passed, 0 failed**, including
-  a full first-run `/admin/setup` with the one-time token and an unconditional product/vendor/category
-  sitemap (37 URLs: 11 static, 18 products, 4 vendors, 4 categories). An HTTP smoke script covering
-  the storefront, filters, variant PDP, admin/vendor product pages, settings and ledger endpoints
-  also passed 44/44 against the production build.
+- `npx tsc --noEmit` — passed.
+- `npm run build` — passed (`Compiled successfully in 2.2min`, 29 static pages generated); production
+  server started with `next start` on a fresh, demo-seeded PGlite database.
+- Product catalogue: `/api/products?limit=60` → 30 products, 30 `.jpg` primary images; detail API
+  returns 2 images; all 60 files in `public/images/products/` served HTTP 200 `image/jpeg`.
+- `node scripts/e2e.mjs` against the **production build** — **104/104 checks passed, 0 failed**,
+  including a full first-run `/admin/setup` with the one-time token, all original storefront/admin/
+  vendor/security checks, plus the new riders/deliveries/settlements/reports/Google-redirect checks.
+- The original local database was restored after the fresh-database run.
 
 <!-- E2E-RESULT -->
-**Latest verified production-build run (run id `mxzm66ug`):**
+**Latest verified production-build run (run id `my0y04xx`, fresh seeded PGlite database, 30-product catalogue with 60 local photos):**
 
 ```
-ORVA E2E complete: 98/98 checks passed, 0 failed
+ORVA E2E complete: 104/104 checks passed, 0 failed
 All checks passed.
-Artifacts: order ORV-1018 · payment ORV-ORV1018-vjcvpy · vendor ven_lrKHIkpbJtiM
-           admin product prd_ZhO6CsD89anZ · vendor product prd_jxNwbjHnmMYw
+Artifacts created during this run:
+  order ORV-1021 · payment ORV-ORV1021-p6xyy3 · vendor ven_p6EYnGfziJ5M
+  admin product prd_MhMnKLZJV3aC · vendor product prd_cdwoyyCSNxoh
 ```
+
+The new rows in that run covered: automatic delivery record creation on payment, admin rider
+creation and assignment, rider portal sign-in + scoped delivery list, `picked_up → in_transit →
+delivered` rider transitions reflected on the admin board, admin order detail and customer order
+detail, settlement request → approval → `mark_paid` with payout reference, the admin settlement
+notification linking to `/admin/settlements`, `/api/admin/reports?range=30|all` aggregation and
+anonymous `401`, and `/api/auth/google` redirecting safely (the hosted Supabase project has no
+Google provider enabled yet, so it redirected to `/login?oauth_error=…`).
+
+An earlier run of the same suite against the existing local database failed 72 checks only because
+its admin password was unknown (the pre-existing local super admin is `admin@orva.local`); these
+runs used a fresh PGlite database and the fresh database was verified to seed all 30 products,
+61 `product_images` rows (60 seeded JPEGs + 1 earlier uploaded image), 0 duplicate slugs and the
+`catalog_photos_v2` / `catalog_expansion_v1` / `bootstrap` settings markers. The original local
+database was restored afterwards.
 
 Highlights from that run: setup on a fresh database (wrong token 403 → valid token 201),
 admin CSRF rejection with a foreign `Origin`, vendor approval → mock subaccount →

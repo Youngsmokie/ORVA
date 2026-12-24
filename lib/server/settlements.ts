@@ -122,7 +122,7 @@ export async function requestSettlement(
         type: "settlement_requested",
         title: "Vendor settlement awaiting approval",
         body: `${vendor.business_name} requested a settlement of ${formatMoney(amount)}.`,
-        link: "/admin/payments?tab=settlements",
+        link: "/admin/settlements",
         roles: ["super_admin", "admin"],
       });
     }

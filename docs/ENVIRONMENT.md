@@ -19,8 +19,9 @@ provider for production. **Never commit real credentials.** Everything except th
 | `PAYMENT_HOLD_MINUTES` | No | `30` | Minutes an unpaid order holds reserved stock before maintenance releases it. |
 | `CRON_SECRET` | Production: recommended | unset | If set, `GET`/`POST /api/cron/maintenance` requires `Authorization: Bearer <CRON_SECRET>`; when unset the endpoint is open (local only). Schedule it every 5-15 minutes. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Production (Supabase): yes | unset | Supabase project URL, e.g. `https://<ref>.supabase.co`. Also accepts `SUPABASE_URL`. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production (Supabase): recommended | unset | Supabase public anon key used for browser Realtime subscriptions. Also accepts `SUPABASE_ANON_KEY`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Production (Supabase): recommended | unset | Supabase service-role key. **Server-only.** Used for Storage uploads/signing, private documents and Realtime broadcast. Bypasses RLS — never expose to browsers. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production (Supabase): recommended | unset | Supabase public anon/publishable key used for browser Realtime subscriptions and Google sign-in. Also accepts `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` and `SUPABASE_PUBLISHABLE_KEY`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Production (Supabase): recommended | unset | Supabase server-only key (legacy `service_role` JWT or new `sb_secret_…`). Used for Storage uploads/signing, private documents and Realtime broadcast. Also accepts `SUPABASE_SECRET_KEY`. Bypasses RLS — never expose to browsers. |
+| `SUPABASE_JWKS_URL` | No | unset | Optional Supabase Auth JWKS URL, e.g. `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`. |
 | `SUPABASE_MEDIA_BUCKET` | No | `orva-media` | Public media bucket name. |
 | `SUPABASE_PRIVATE_BUCKET` | No | `orva-private` | Private vendor-documents bucket name. |
 | `SUPABASE_DB_URL` | No | unset | Alternate name for `DATABASE_URL`. |

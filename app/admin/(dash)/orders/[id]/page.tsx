@@ -13,6 +13,28 @@ type Detail = {
   webhooks: any[];
 };
 
+type Rider = { id: string; name: string; status: string; vehicle?: string; zone?: string };
+
+const DELIVERY_NEXT: Record<string, string[]> = {
+  unassigned: ["cancelled"],
+  assigned: ["picked_up", "failed", "cancelled"],
+  picked_up: ["in_transit", "delivered", "failed"],
+  in_transit: ["delivered", "failed"],
+  delivered: [],
+  failed: [],
+  cancelled: [],
+};
+
+const DELIVERY_LABEL: Record<string, string> = {
+  unassigned: "Unassigned",
+  assigned: "Rider assigned",
+  picked_up: "Picked up",
+  in_transit: "In transit",
+  delivered: "Delivered",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
 const NEXT: Record<string, string[]> = {
   paid: ["processing", "shipped", "delivered", "completed"],
   processing: ["shipped", "delivered", "completed"],
@@ -42,6 +64,9 @@ export default function AdminOrderDetailPage() {
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [refundRestock, setRefundRestock] = useState(true);
+  const [riders, setRiders] = useState<Rider[]>([]);
+  const [assignRider, setAssignRider] = useState("");
+  const [deliveryBusy, setDeliveryBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -60,7 +85,23 @@ export default function AdminOrderDetailPage() {
     api<{ admin: { role: string } | null }>("/api/admin/auth")
       .then((r) => setRole(r.admin?.role || ""))
       .catch(() => undefined);
+    api<{ riders: Rider[] }>("/api/admin/riders")
+      .then((r) => setRiders((r.riders || []).filter((x) => x.status === "active")))
+      .catch(() => undefined);
   }, [load]);
+
+  async function deliveryAction(body: Record<string, unknown>, key: string) {
+    setDeliveryBusy(key);
+    try {
+      const res = await api<{ message?: string }>("/api/admin/deliveries", { method: "POST", json: body });
+      toast(res.message || "Delivery updated.", "success");
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not update the delivery.", "error");
+    } finally {
+      setDeliveryBusy(null);
+    }
+  }
 
   const order = data?.order;
   const refundable = useMemo(() => {
@@ -291,6 +332,150 @@ export default function AdminOrderDetailPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+          </section>
+
+          <section className="panel card-pad mb-2">
+            <div className="panel-head">
+              <div>
+                <h2 className="serif" style={{ fontWeight: 500, margin: 0 }}>
+                  Rider delivery
+                </h2>
+                <span className="muted tiny">Logistics record, rider assignment and live delivery milestones.</span>
+              </div>
+              <div className="flex gap-2 items-center wrap">
+                {order.delivery ? (
+                  <span className={`badge badge-${badgeTone(order.delivery.status)}`}>{DELIVERY_LABEL[order.delivery.status] || order.delivery.status}</span>
+                ) : null}
+                <Link href="/admin/riders" className="btn-link small">
+                  Delivery board
+                </Link>
+              </div>
+            </div>
+
+            {!order.delivery ? (
+              <>
+                <p className="muted small">
+                  {!order.paidAt
+                    ? "A delivery record can be booked once this order is paid."
+                    : ["cancelled", "refunded"].includes(order.status)
+                      ? "This order is cancelled or refunded, so no delivery can be booked."
+                      : "No delivery record exists yet for this paid order."}
+                </p>
+                {order.paidAt && !["cancelled", "refunded"].includes(order.status) && ["super_admin", "admin", "support"].includes(role) ? (
+                  <button type="button" className="btn btn-sm" disabled={deliveryBusy === "create"} onClick={() => deliveryAction({ action: "create", orderId: order.id }, "create")}>
+                    {deliveryBusy === "create" ? "Booking…" : "Book delivery"}
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <p className="small" style={{ marginTop: 0 }}>
+                  <strong>{order.delivery.deliveryType === "pickup" ? "Pickup" : "Door delivery"}</strong>
+                  {order.delivery.riderName ? ` · Rider: ${order.delivery.riderName}${order.delivery.riderVehicle ? ` (${order.delivery.riderVehicle})` : ""}` : " · No rider assigned yet"}
+                  <span className="muted tiny" style={{ display: "block" }}>
+                    Booked {formatDateTime(order.delivery.createdAt)}
+                    {order.delivery.assignedAt ? ` · assigned ${formatDateTime(order.delivery.assignedAt)}` : ""}
+                    {order.delivery.pickedUpAt ? ` · picked up ${formatDateTime(order.delivery.pickedUpAt)}` : ""}
+                    {order.delivery.deliveredAt ? ` · delivered ${formatDateTime(order.delivery.deliveredAt)}` : ""}
+                  </span>
+                </p>
+                {order.delivery.failedAt || order.delivery.failureReason ? (
+                  <div className="notice danger small mb-2">
+                    {order.delivery.failureReason || "Delivery attempt failed."}
+                    {order.delivery.failedAt ? ` (${formatDateTime(order.delivery.failedAt)})` : ""}
+                  </div>
+                ) : null}
+
+                {canManage && !["delivered", "failed", "cancelled"].includes(order.delivery.status) ? (
+                  <div className="panel card-pad mb-2" style={{ boxShadow: "none", background: "var(--cream)" }}>
+                    {["unassigned", "assigned"].includes(order.delivery.status) ? (
+                      <div className="flex gap-2 wrap items-end mb-2">
+                        <div className="field" style={{ flex: "1 1 240px", marginBottom: 0 }}>
+                          <label className="label" htmlFor="ad-rider">
+                            {order.delivery.riderId ? "Reassign rider" : "Assign rider"}
+                          </label>
+                          <select id="ad-rider" className="select" value={assignRider} onChange={(e) => setAssignRider(e.target.value)}>
+                            <option value="">Choose an active rider…</option>
+                            {riders.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}{r.vehicle ? ` · ${r.vehicle}` : ""}{r.id === order.delivery.riderId ? " (current)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={!assignRider || deliveryBusy === "assign"}
+                          onClick={() => {
+                            deliveryAction({ action: "assign", orderId: order.id, riderId: assignRider }, "assign");
+                            setAssignRider("");
+                          }}
+                        >
+                          {deliveryBusy === "assign" ? "Assigning…" : order.delivery.riderId ? "Reassign rider" : "Assign rider"}
+                        </button>
+                        {order.delivery.riderId && order.delivery.status === "assigned" ? (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            disabled={deliveryBusy === "unassign"}
+                            onClick={() => {
+                              if (window.confirm("Unassign the current rider from this delivery?")) deliveryAction({ action: "assign", orderId: order.id, riderId: null }, "unassign");
+                            }}
+                          >
+                            Unassign
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {order.delivery.status === "unassigned" ? (
+                      <p className="muted tiny" style={{ margin: "0 0 8px" }}>Assign an active rider above, or cancel the delivery. Riders can mark pickup once assigned.</p>
+                    ) : null}
+
+                    <div className="flex gap-2 wrap">
+                      {(DELIVERY_NEXT[order.delivery.status] || []).map((next) => (
+                        <button
+                          key={next}
+                          type="button"
+                          className={`btn btn-sm ${next === "cancelled" || next === "failed" ? "btn-outline" : ""}`}
+                          disabled={deliveryBusy === `status:${next}` || (["picked_up", "in_transit", "delivered"].includes(next) && !order.delivery.riderId)}
+                          onClick={() => {
+                            if (next === "failed") {
+                              const reason = window.prompt("Why did the delivery fail?");
+                              if (!reason) return;
+                              deliveryAction({ action: "status", deliveryId: order.delivery.id, status: next, reason }, `status:${next}`);
+                            } else {
+                              if (next === "cancelled" && !window.confirm("Cancel this delivery? The order itself is not cancelled.")) return;
+                              deliveryAction({ action: "status", deliveryId: order.delivery.id, status: next }, `status:${next}`);
+                            }
+                          }}
+                        >
+                          {deliveryBusy === `status:${next}` ? "Saving…" : next === "picked_up" ? "Mark picked up" : next === "in_transit" ? "Mark in transit" : next === "delivered" ? "Mark delivered" : next === "failed" ? "Mark failed" : "Cancel delivery"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {order.delivery.events?.length > 0 ? (
+                  <div className="order-timeline">
+                    {order.delivery.events.map((e: any) => (
+                      <div key={e.id} className="timeline-item">
+                        <span className="timeline-dot" />
+                        <div>
+                          <strong>{DELIVERY_LABEL[e.status] || (e.status === "created" ? "Delivery record created" : String(e.status).replace(/_/g, " "))}</strong>
+                          <span className="muted tiny" style={{ display: "block" }}>
+                            {formatDateTime(e.createdAt)} · {e.actorType}
+                          </span>
+                          {e.note ? <p className="small" style={{ margin: "3px 0 0" }}>{e.note}</p> : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </>
             )}
           </section>
 

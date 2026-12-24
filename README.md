@@ -341,11 +341,11 @@ lib/
   delivery.ts         Regional delivery surcharges + business-day delivery estimates (client-safe)
   shared.ts           Shared types, defaults, formatting, labels
   client.ts           Typed fetch + upload helpers for the browser
-supabase/migrations/  0001_init.sql, 0002_rls.sql, 0003_storage.sql
-scripts/              e2e.mjs, export-schema.mjs, generate-images.mjs, db-check.mts
+supabase/migrations/  0001_init.sql, 0002_rls.sql, 0003_storage.sql, 0004_service_role_grants.sql
+scripts/              e2e.mjs, export-schema.mjs, generate-images.mjs, fetch-product-photos.mjs, db-check.mts
 docs/                 Setup, operations and testing documentation
 data/                 Local runtime data (gitignored): PGlite DB, uploads, runtime config, setup token
-public/images/        Hero and category artwork
+public/images/        Hero and category artwork; product photography in public/images/products/
 ```
 
 ---
@@ -360,7 +360,8 @@ public/images/        Hero and category artwork
 | `npm run typecheck`     | `tsc --noEmit` strict type check                                        |
 | `npm run test:e2e`      | End-to-end API test against a running server (`scripts/e2e.mjs`)        |
 | `node scripts/export-schema.mjs` | Regenerate `supabase/migrations/0001_init.sql` from `schema-sql.ts` |
-| `node scripts/generate-images.mjs` | Regenerate the SVG placeholder artwork (optional)               |
+| `node scripts/fetch-product-photos.mjs` | Rebuild the curated 1200×1200 product photography in `public/images/products/` (optional) |
+| `node scripts/generate-images.mjs` | Regenerate the SVG category covers |
 
 Running the E2E suite: start the server first, then `npm run test:e2e` (see [`docs/TESTING.md`](docs/TESTING.md)).
 
@@ -376,6 +377,8 @@ Running the E2E suite: start the server first, then `npm run test:e2e` (see [`do
 - [`docs/BACKUP_RESTORE.md`](docs/BACKUP_RESTORE.md) — backup and restore for database, uploads and secrets.
 - [`docs/TESTING.md`](docs/TESTING.md) — how to run typecheck/build/E2E and what the E2E suite covers.
 - [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) — honest list of what is not done or not verified.
+- [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) — ten-point audit: inspected, working, missing, implemented, repaired, DB, payments, auth, tests, manual configuration.
+- [`docs/PRODUCT_IMAGE_CREDITS.md`](docs/PRODUCT_IMAGE_CREDITS.md) — Pexels photo IDs, photographers and licensing for seeded product photography.
 
 ---
 
@@ -408,11 +411,15 @@ Running the E2E suite: start the server first, then `npm run test:e2e` (see [`do
 
 See [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) for the full, current list. The headlines:
 
-- This build was verified locally with **PGlite and mock payments** (typecheck, production build,
-  E2E 98/98 on the production server). No live Supabase project or Paystack keys were available in
-  the build environment, so those paths are implemented and only their validation/fallback
-  behaviour is exercised by the E2E suite — run the verification checklist in `docs/PAYSTACK.md`
-  and `docs/SUPABASE.md` after adding real credentials.
+- This checkout was verified locally with **PGlite and mock payments** (typecheck, production
+  build, E2E 104/104 on the production server). A hosted Supabase project was linked and checked
+  with the keys supplied in `.env.local`: Auth health/settings/JWKS, Storage buckets, all five
+  migrations, and server `service_role` REST reads passed (see `docs/SUPABASE.md`). The hosted
+  tables are still empty because `.env.local` has no `DATABASE_URL`; add the database password to
+  the session-pooler URL to make Supabase Postgres ORVA's primary database. Google sign-in is
+  wired through Supabase Auth but the Google provider is not yet enabled in the Supabase project.
+  No live Paystack, Resend, WhatsApp or AI credentials are configured; see `docs/PAYSTACK.md`
+  and `docs/SUPABASE.md` for the verification checklists.
 - Realtime browser subscriptions, self-service returns (RMA), coupons/gift cards and multi-currency
   are not implemented; see `docs/KNOWN_LIMITATIONS.md` for the full list.
 - Public-site research of Jumia was used purely as a functional reference; no Jumia code, assets,
@@ -422,4 +429,8 @@ See [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) for the full, curre
   messages are recorded as skipped and reset/verify links are returned for development use only.
 - The AI assistant requires an OpenAI-compatible API key for generative replies; otherwise a built-in
   rules assistant answers strictly from database figures.
-- Product images in the seeded demo use local SVG artwork, not photography.
+- Seeded demo products use curated editorial photography downloaded from Pexels (free Pexels
+  License) and stored locally in `public/images/products/` as optimized 1200×1200 JPEGs. They are
+  generic illustrative product shots rather than photographs of the exact ORVA inventory; replace
+  them with real product photos in Admin → Products before launch. Source credits are listed in
+  [`docs/PRODUCT_IMAGE_CREDITS.md`](docs/PRODUCT_IMAGE_CREDITS.md).

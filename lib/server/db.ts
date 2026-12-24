@@ -158,6 +158,8 @@ async function initDb(key: string): Promise<Db> {
   // Seeds run once schema exists. Dynamic import avoids a static circular dependency.
   const seed = await import("./seed");
   await seed.bootstrapSeed(db);
+  await seed.syncDemoProductPhotos(db);
+  await seed.syncExpandedCatalog(db);
   return db;
 }
 

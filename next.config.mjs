@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Keep file tracing anchored to this project so a stray lockfile in a parent
+  // directory cannot make Next.js trace the whole user profile during builds.
+  outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   async headers() {
