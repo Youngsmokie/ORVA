@@ -1,7 +1,8 @@
 import "server-only";
-import path from "node:path";
+import fs from "node:fs";
 import { SCHEMA_SQL } from "./schema-sql";
-import { getDatabaseUrl } from "./runtime-config";
+import { dataDir, getDatabaseUrl } from "./runtime-config";
+import { friendlyDbError, inspectDatabaseUrl } from "./db-url";
 
 export type Row = Record<string, any>;
 
@@ -27,7 +28,10 @@ function normalizePgResult(r: { rows: any[]; rowCount?: number | null; affectedR
 
 async function createPglite(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const dir = path.join(process.cwd(), "data", "pglite");
+  // Uses data/pglite locally and the OS temp dir on serverless hosts (read-only project dir).
+  const dir = dataDir("pglite");
+  // PGlite creates its root directory non-recursively, so ensure the parent exists first.
+  fs.mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir);
   await pg.waitReady;
 
@@ -92,14 +96,15 @@ async function createPglite(): Promise<Db> {
 }
 
 async function createPostgres(connectionString: string): Promise<Db> {
+  const check = inspectDatabaseUrl(connectionString);
+  if (!check.ok) throw new Error(`Invalid database URL: ${check.error}`);
   const { Pool } = await import("pg");
-  const needsSsl = !/localhost|127\.0\.0\.1/.test(connectionString);
   const pool = new Pool({
     connectionString,
     max: Number(process.env.DATABASE_POOL_MAX || 5),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
-    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: check.ssl ? { rejectUnauthorized: false } : undefined,
   });
   pool.on("error", (err) => {
     console.error("[orva:db] idle postgres client error", err.message);
@@ -109,8 +114,12 @@ async function createPostgres(connectionString: string): Promise<Db> {
     kind: "postgres",
     label: "Supabase Postgres (DATABASE_URL)",
     async query(sql, params = []) {
-      const r = await pool.query(sql, params);
-      return normalizePgResult(r as any);
+      try {
+        const r = await pool.query(sql, params);
+        return normalizePgResult(r as any);
+      } catch (err) {
+        throw new Error(friendlyDbError(err, connectionString));
+      }
     },
     async exec(sql) {
       await pool.query(sql);

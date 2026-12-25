@@ -444,8 +444,8 @@ export default function AdminSupabasePage() {
                 </div>
                 <div className="field">
                   <label htmlFor="sb-db">Postgres connection string (DATABASE_URL)</label>
-                  <input id="sb-db" className="input" name="orva-sb-db" type="password" autoComplete="new-password" spellCheck={false} placeholder={cfg.databaseHost ? `Saved — ${cfg.databaseHost}` : "postgresql://postgres:[password]@db.[ref].supabase.co:5432/postgres"} value={databaseUrl} onChange={(e) => setDatabaseUrl(e.target.value)} disabled={busy !== null} />
-                  <span className="hint">Optional but recommended — makes Supabase Postgres the primary database. The connection is tested before anything is saved. Use the session pooler / direct connection string from Project Settings → Database.</span>
+                  <input id="sb-db" className="input" name="orva-sb-db" type="password" autoComplete="new-password" spellCheck={false} placeholder={cfg.databaseHost ? `Saved — ${cfg.databaseHost}` : "postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"} value={databaseUrl} onChange={(e) => setDatabaseUrl(e.target.value)} disabled={busy !== null} />
+                  <span className="hint">Optional but recommended — makes Supabase Postgres the primary database. The connection is tested before anything is saved. {"Use the Session pooler string from Project Settings → Database (or Connect). Replace <ref> and <password> with real values. URL-encode special characters in the password. Direct db.<ref>.supabase.co often fails with ENOTFOUND on serverless hosts."}</span>
                 </div>
 
                 <details style={{ marginBottom: 12 }}>

@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/runtime-config";
 import { bucketStats, ensureStorageBuckets, supabaseFetch, supabaseStorage } from "@/lib/server/storage";
 import { getPaymentMode } from "@/lib/server/settings";
+import { friendlyDbError, inspectDatabaseUrl } from "@/lib/server/db-url";
 
 export const dynamic = "force-dynamic";
 
@@ -277,20 +278,21 @@ function jwtRole(v: string): string | null {
   }
 }
 
-async function testPostgresUrl(databaseUrl: string): Promise<{ ok: boolean; message: string }> {
+async function testPostgresUrl(databaseUrl: string): Promise<{ ok: boolean; message: string; warning?: string }> {
+  const check = inspectDatabaseUrl(databaseUrl);
+  if (!check.ok) return { ok: false, message: check.error || "The connection string is not valid." };
   const { Client } = await import("pg");
-  const needsSsl = !/localhost|127\.0\.0\.1/.test(databaseUrl);
   const client = new Client({
     connectionString: databaseUrl,
     connectionTimeoutMillis: 8000,
-    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: check.ssl ? { rejectUnauthorized: false } : undefined,
   });
   try {
     await client.connect();
     await client.query("SELECT 1");
-    return { ok: true, message: "Connection succeeded." };
+    return { ok: true, message: "Connection succeeded.", warning: check.warning };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Connection failed" };
+    return { ok: false, message: friendlyDbError(err, databaseUrl) };
   } finally {
     await client.end().catch(() => undefined);
   }
@@ -349,12 +351,13 @@ export const POST = route(async (req) => {
     }
     if (next.anonKey && next.serviceRoleKey && next.anonKey === next.serviceRoleKey) throw new ApiError(400, "The anon key and service-role key must be different keys.");
     if (typeof body.databaseUrl === "string" && body.databaseUrl.trim()) {
-      const dsn = body.databaseUrl.trim();
-      if (!/^postgres(ql)?:\/\//i.test(dsn)) throw new ApiError(400, "Database URL must start with postgresql:// (use the Supabase connection string).");
+      const check = inspectDatabaseUrl(body.databaseUrl);
+      if (!check.ok) throw new ApiError(400, `Database URL is not valid: ${check.error} Nothing was saved.`);
+      const dsn = check.url;
       if (next.databaseUrl !== dsn) {
         // Verify connectivity BEFORE saving so a typo can never take the live site down.
         const ping = await testPostgresUrl(dsn);
-        if (!ping.ok) throw new ApiError(400, `Could not connect to that Postgres database: ${ping.message}. Nothing was saved.`);
+        if (!ping.ok) throw new ApiError(400, `Could not connect to that Postgres database: ${ping.message} Nothing was saved.`);
         next.databaseUrl = dsn;
         changed.push("databaseUrl");
       }

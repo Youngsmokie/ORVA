@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomToken } from "./crypto";
 import { ApiError } from "./http";
-import { getSupabaseConfig } from "./runtime-config";
+import { dataDir, getSupabaseConfig } from "./runtime-config";
 
 /**
  * Storage abstraction:
@@ -142,7 +142,7 @@ export async function uploadFileToStorage(
   }
 
   // Local fallback (no Supabase configured yet).
-  const root = path.join(process.cwd(), "data", "uploads");
+  const root = dataDir("uploads");
   const target = path.join(root, name);
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.writeFile(target, bytes);
@@ -158,7 +158,7 @@ export async function uploadFileToStorage(
 
 /** Resolve a locally-stored file path safely (prevents path traversal). */
 export function localUploadPath(segments: string[]): string | null {
-  const root = path.join(process.cwd(), "data", "uploads");
+  const root = dataDir("uploads");
   const rel = segments.map((s) => s.replace(/\\/g, "/")).join("/");
   if (rel.includes("..") || rel.startsWith("/") || /^[a-zA-Z]:/.test(rel)) return null;
   const full = path.resolve(root, rel);

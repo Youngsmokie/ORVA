@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import os from "node:os";
 import { decryptJson, encryptJson, randomToken } from "./crypto";
 
 export type SupabaseRuntimeConfig = {
@@ -26,12 +27,38 @@ export type SupabaseEffectiveConfig = {
   sources: { url: "env" | "runtime" | "none"; anonKey: "env" | "runtime" | "none"; serviceRoleKey: "env" | "runtime" | "none" };
 };
 
-const DATA_DIR = path.join(process.cwd(), "data");
+/**
+ * Writable data directory. Serverless hosts such as Vercel have a read-only project
+ * directory, so fall back to the OS temp directory there (ephemeral, not shared).
+ */
+function projectDataDirWritable(): boolean {
+  const dir = path.join(process.cwd(), "data");
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveDataDir(): string {
+  if (process.env.VERCEL) return path.join(os.tmpdir(), "orva-data");
+  // Also fall back when the project directory is read-only (for example a build container).
+  if (!projectDataDirWritable()) return path.join(os.tmpdir(), "orva-data");
+  return path.join(process.cwd(), "data");
+}
+
+const DATA_DIR = resolveDataDir();
 const CONFIG_FILE = path.join(DATA_DIR, "runtime-config.json");
 const SECRET_FILE = path.join(DATA_DIR, ".app-secret");
 
 function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  } catch {
+    /* read-only filesystem: callers handle write failures */
+  }
 }
 
 /** APP_SECRET from env; otherwise a generated server-side key persisted with 0600 perms. */
@@ -45,7 +72,11 @@ export function getAppSecret(): string {
     /* generate below */
   }
   const generated = randomToken(48);
-  fs.writeFileSync(SECRET_FILE, generated, { encoding: "utf8", mode: 0o600 });
+  try {
+    fs.writeFileSync(SECRET_FILE, generated, { encoding: "utf8", mode: 0o600 });
+  } catch {
+    /* read-only filesystem: use an in-memory secret for this process */
+  }
   return generated;
 }
 
@@ -131,6 +162,10 @@ export function getSetupToken(): { token: string; source: "env" | "file" } {
   }
   ensureDataDir();
   const generated = crypto.randomBytes(18).toString("base64url");
-  fs.writeFileSync(file, generated + "\n", { encoding: "utf8", mode: 0o600 });
+  try {
+    fs.writeFileSync(file, generated + "\n", { encoding: "utf8", mode: 0o600 });
+  } catch {
+    /* read-only filesystem: set ADMIN_SETUP_TOKEN in the environment instead */
+  }
   return { token: generated, source: "file" };
 }
