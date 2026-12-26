@@ -71,6 +71,10 @@ export const POST = route(async (req) => {
       const email = str(body.email, 200).toLowerCase();
       const password = String(body.password || "");
       if (!isEmail(email) || !password) throw new ApiError(400, "Enter your email and password.");
+      // No admin account exists yet: the setup token is not a login password.
+      if ((await adminCount()) === 0) {
+        throw new ApiError(409, "No administrator account exists yet. Open /admin/setup and use your one-time setup token to create the first admin account (with your own email and password). Then sign in here.");
+      }
       const ip = getClientIp(req);
       await rateLimit(db, { scope: "admin_login", identifier: `${email}|${ip}`, max: 8, windowSec: 600 });
       const row = (await db.query("SELECT * FROM admins WHERE lower(email) = $1", [email])).rows[0];
