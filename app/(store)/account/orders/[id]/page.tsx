@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getDb } from "@/lib/server/db";
 import { getCurrentCustomer } from "@/lib/server/auth";
@@ -19,9 +19,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (customer) {
     if (order.customerId !== customer.id) notFound();
   } else {
-    const allowed = order.customerId ? false : await guestCanAccessOrder(order.id);
+    // Guests can open an order with the signed guest-order cookie (set by placing the order
+    // or by a successful /track lookup with order number + checkout email).
+    const allowed = await guestCanAccessOrder(order.id);
     if (!allowed) {
-      if (order.customerId) redirect(`/login?next=/account/orders/${order.id}`);
       return (
         <>
           <div className="container section">

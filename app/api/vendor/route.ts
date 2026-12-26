@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/server/db";
-import { ApiError, jsonOk, readJson, route, getOrigin, getClientIp } from "@/lib/server/http";
+import { ApiError, jsonOk, readJson, route, getOrigin, getClientIp, devLinksAllowed } from "@/lib/server/http";
 import { hashPassword, verifyPassword, newId } from "@/lib/server/crypto";
 import { startSession, endSession, getCurrentVendor, rateLimit, recordAttempt, audit, revokeAllSessions } from "@/lib/server/auth";
 import { issueAuthToken, peekAuthToken, consumeAuthToken } from "@/lib/server/tokens";
@@ -68,7 +68,7 @@ export const POST = route(async (req) => {
       });
       await startSession(db, "vendor", vendor.id, req);
       await audit(db, { actorType: "vendor", actorId: vendor.id, actorEmail: vendor.email, action: "vendor.applied", entityType: "vendor", entityId: vendor.id });
-      return jsonOk({ vendor, devVerifyUrl: process.env.RESEND_API_KEY ? undefined : verifyUrl, message: "Application submitted. Your store is pending review by ORVA." }, 201);
+      return jsonOk({ vendor, devVerifyUrl: devLinksAllowed() ? verifyUrl : undefined, message: "Application submitted. Your store is pending review by ORVA." }, 201);
     }
     case "login": {
       const email = str(body.email, 200).toLowerCase();
@@ -109,7 +109,7 @@ export const POST = route(async (req) => {
           text: `Reset your ORVA vendor password (expires in 30 minutes): ${url}`,
           template: "vendor_password_reset",
         });
-        if (!process.env.RESEND_API_KEY) devResetUrl = url;
+        if (devLinksAllowed()) devResetUrl = url;
       }
       return jsonOk({ message: "If a vendor account exists for that email, we've sent password reset instructions.", devResetUrl });
     }
@@ -146,7 +146,7 @@ export const POST = route(async (req) => {
         text: `Confirm your ORVA vendor email: ${url}`,
         template: "vendor_verify_email",
       });
-      return jsonOk({ message: "Verification email sent.", devVerifyUrl: process.env.RESEND_API_KEY ? undefined : url });
+      return jsonOk({ message: "Verification email sent.", devVerifyUrl: devLinksAllowed() ? url : undefined });
     }
     case "supply_info": {
       const vendor = await getCurrentVendor();
@@ -214,7 +214,7 @@ export const POST = route(async (req) => {
       const token = await issueAuthToken(db, "vendor", vendor.id, "verify_email", 60 * 24);
       const url = `${getOrigin(req)}/vendor/verify-email?token=${encodeURIComponent(token)}`;
       await deliverEmail(db, { to: email, subject: "Confirm your new ORVA vendor email", html: simpleEmailHtml("Confirm your new email", `<p>Please confirm this email address for your ORVA vendor account.</p>`, { label: "Verify email", url }), text: `Verify your ORVA vendor email: ${url}`, template: "vendor_verify_email" });
-      return jsonOk({ message: "Email updated. Please verify your new address.", devVerifyUrl: process.env.RESEND_API_KEY ? undefined : url });
+      return jsonOk({ message: "Email updated. Please verify your new address.", devVerifyUrl: devLinksAllowed() ? url : undefined });
     }
     default:
       throw new ApiError(400, "Unknown vendor action.");

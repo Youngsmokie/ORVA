@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/server/db";
-import { ApiError, jsonOk, readJson, route, getOrigin } from "@/lib/server/http";
+import { ApiError, jsonOk, readJson, route, getOrigin, devLinksAllowed } from "@/lib/server/http";
 import { hashPassword, newId, guestPasswordPlaceholder } from "@/lib/server/crypto";
 import { startSession, rateLimit, recordAttempt, audit } from "@/lib/server/auth";
 import { issueAuthToken } from "@/lib/server/tokens";
@@ -69,6 +69,6 @@ export const POST = route(async (req) => {
     customer: { id, firstName: first, lastName: last, email },
     claimedGuestAccount: claimed,
     verificationRequired: true,
-    devVerifyUrl: process.env.RESEND_API_KEY ? undefined : verifyUrl,
+    devVerifyUrl: devLinksAllowed() ? verifyUrl : undefined,
   }, 201);
 });

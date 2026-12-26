@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/server/db";
-import { ApiError, jsonOk, readJson, route, getOrigin, getClientIp } from "@/lib/server/http";
+import { ApiError, jsonOk, readJson, route, getOrigin, getClientIp, devLinksAllowed } from "@/lib/server/http";
 import { hashPassword, verifyPassword, verifyTotp, newId, randomToken, sha256hex, timingSafeEqualStr } from "@/lib/server/crypto";
 import { startSession, endSession, getCurrentAdmin, getCurrentCustomer, rateLimit, recordAttempt, audit, revokeAllSessions } from "@/lib/server/auth";
 import { getSetupToken } from "@/lib/server/runtime-config";
@@ -122,7 +122,7 @@ export const POST = route(async (req) => {
           text: `Reset your ORVA admin password (expires in 30 minutes): ${url}`,
           template: "admin_password_reset",
         });
-        if (!process.env.RESEND_API_KEY) devResetUrl = url;
+        if (devLinksAllowed()) devResetUrl = url;
       }
       return jsonOk({ message: "If an administrator account exists for that email, reset instructions have been sent.", devResetUrl });
     }

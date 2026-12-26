@@ -82,6 +82,15 @@ function safePath(url: string): string {
   }
 }
 
+/**
+ * True only outside production when email delivery is not configured.
+ * Reset and verification links may be returned to the browser ONLY in that case.
+ * In production they must never be sent to the browser.
+ */
+export function devLinksAllowed(): boolean {
+  return !process.env.RESEND_API_KEY && process.env.NODE_ENV !== "production";
+}
+
 export function getClientIp(req: Request): string {
   const h = req.headers;
   return (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";

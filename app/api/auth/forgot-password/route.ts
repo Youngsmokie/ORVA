@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/server/db";
-import { ApiError, jsonOk, readJson, route, getOrigin } from "@/lib/server/http";
+import { ApiError, jsonOk, readJson, route, getOrigin, devLinksAllowed } from "@/lib/server/http";
 import { rateLimit } from "@/lib/server/auth";
 import { issueAuthToken } from "@/lib/server/tokens";
 import { deliverEmail, simpleEmailHtml } from "@/lib/server/notify";
@@ -26,7 +26,7 @@ export const POST = route(async (req) => {
       text: `Reset your ORVA password (expires in 30 minutes): ${url}`,
       template: "password_reset",
     });
-    if (!process.env.RESEND_API_KEY) devResetUrl = url;
+    if (devLinksAllowed()) devResetUrl = url;
   }
   return jsonOk({ message: "If an account exists for that email, we've sent password reset instructions.", devResetUrl });
 });

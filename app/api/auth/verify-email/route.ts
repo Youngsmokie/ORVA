@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/server/db";
-import { ApiError, jsonOk, readJson, route, getOrigin } from "@/lib/server/http";
+import { ApiError, jsonOk, readJson, route, getOrigin, devLinksAllowed } from "@/lib/server/http";
 import { consumeAuthToken, issueAuthToken } from "@/lib/server/tokens";
 import { requireCustomer, audit } from "@/lib/server/auth";
 import { deliverEmail, simpleEmailHtml } from "@/lib/server/notify";
@@ -40,5 +40,5 @@ export const PUT = route(async (req) => {
     text: `Verify your ORVA email: ${url}`,
     template: "verify_email",
   });
-  return jsonOk({ message: "If email delivery is configured, a new verification link is on its way.", delivery: delivery.status, devVerifyUrl: process.env.RESEND_API_KEY ? undefined : url });
+  return jsonOk({ message: "If email delivery is configured, a new verification link is on its way.", delivery: delivery.status, devVerifyUrl: devLinksAllowed() ? url : undefined });
 });
