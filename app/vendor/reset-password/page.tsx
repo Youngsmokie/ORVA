@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Reset Vendor Password", robots: { in
 export default function VendorResetPage() {
   return (
     <VendorPublicShell>
-      <div className="auth-page" style={{ background: "var(--cream)" }}>
+      <div className="auth-page">
         <div className="auth-card">
           <span className="eyebrow">Vendor portal</span>
           <h1 className="serif" style={{ marginTop: 10 }}>

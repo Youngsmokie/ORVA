@@ -11,7 +11,7 @@ export default async function VendorVerifyPage() {
   const vendor = await getCurrentVendor();
   return (
     <VendorPublicShell>
-      <div className="auth-page" style={{ background: "var(--cream)" }}>
+      <div className="auth-page">
         <div className="auth-card">
           <Suspense fallback={<div className="loading-block"><span className="spinner" /> Loading…</div>}>
             <VendorVerifyClient signedIn={Boolean(vendor)} />

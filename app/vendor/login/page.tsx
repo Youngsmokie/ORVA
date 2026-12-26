@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function VendorLoginPage() {
   return (
     <VendorPublicShell>
-      <div className="auth-page" style={{ background: "var(--cream)" }}>
+      <div className="auth-page">
         <div className="auth-card">
           <span className="eyebrow">Vendor portal</span>
           <h1 className="serif" style={{ marginTop: 10 }}>
