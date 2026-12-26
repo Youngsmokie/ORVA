@@ -42,7 +42,13 @@ export const POST = route(async (req) => {
       const ip = getClientIp(req);
       await rateLimit(db, { scope: "admin_setup", identifier: ip, max: 8, windowSec: 900 });
       const provided = String(body.setupToken || "").trim();
-      const expected = getSetupToken().token;
+      const setup = getSetupToken();
+      // A generated token file only exists on the local server. On a hosted deployment
+      // (read-only filesystem) nobody can read it, so setup must use the env variable.
+      if (setup.source !== "env" && (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV)) {
+        throw new ApiError(503, "Administrator setup needs the ADMIN_SETUP_TOKEN environment variable. Add it in your hosting settings, redeploy, then try again.");
+      }
+      const expected = setup.token;
       if (!provided || !timingSafeEqualStr(provided, expected)) {
         await recordAttempt(db, "admin_setup", ip, req, false);
         throw new ApiError(403, "Invalid setup token. Use the ADMIN_SETUP_TOKEN from your server environment (or data/admin-setup-token.txt).");

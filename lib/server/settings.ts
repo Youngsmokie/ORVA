@@ -69,7 +69,12 @@ export type PaymentModeInfo = {
 export function getPaymentMode(): PaymentModeInfo {
   const secretKey = (process.env.PAYSTACK_SECRET_KEY || "").trim();
   const publicKey = (process.env.PAYSTACK_PUBLIC_KEY || "").trim();
-  const mockAllowed = process.env.ALLOW_MOCK_PAYMENTS !== "false";
+  // Mock payments (no real money moves) are OFF by default in production.
+  // They run only when ALLOW_MOCK_PAYMENTS is explicitly "true" (or "1").
+  // Outside production (local dev/test), mock is ON unless set to "false" (or "0").
+  const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  const flag = (process.env.ALLOW_MOCK_PAYMENTS || "").trim().toLowerCase();
+  const mockAllowed = flag === "true" || flag === "1" ? true : flag === "false" || flag === "0" ? false : !isProduction;
   if (secretKey) {
     const paystackMode = secretKey.startsWith("sk_live_") ? "live" : secretKey.startsWith("sk_test_") ? "test" : "test";
     // Production safety: never accept a live key accidentally outside production? Key prefix decides.
