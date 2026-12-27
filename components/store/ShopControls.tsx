@@ -768,9 +768,23 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
           {/* Floating toolbar for mobile - visible only on small screens */}
           <div className="shop-floating-toolbar" role="navigation" aria-label="Sort and filters">
             <div className="shop-float-actions">
-              <button type="button" className="shop-float-sort" onClick={() => setMobileSortOpen(true)} aria-haspopup="listbox" aria-expanded={mobileSortOpen}>Sort</button>
+              <button type="button" className="shop-float-sort" onClick={() => setMobileSortOpen(true)} aria-haspopup="listbox" aria-expanded={mobileSortOpen}>
+                <span className="shop-float-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 10l4-4 4 4M8 14l4 4 4-4" />
+                  </svg>
+                </span>
+                Sort
+              </button>
               <span className="shop-float-divider" aria-hidden="true" />
-              <button type="button" className="shop-float-filters" onClick={() => setMobileOpen(true)} aria-haspopup="dialog">Filters</button>
+              <button type="button" className="shop-float-filters" onClick={() => setMobileOpen(true)} aria-haspopup="dialog">
+                <span className="shop-float-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4h16l-6 8v6l-4 2v-8L4 4z" />
+                  </svg>
+                </span>
+                Filters
+              </button>
             </div>
             {hasActiveFilters && <span className="shop-float-count">{activeChips.length}</span>}
           </div>
