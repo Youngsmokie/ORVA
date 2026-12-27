@@ -114,6 +114,7 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
   const targetHrefRef = useRef<string | null>(null);
   const [open, setOpen] = useState<MenuName | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const filterBarRef = useRef<HTMLDivElement>(null);
   const sortRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -763,8 +764,19 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
 
           {/* Results header: count, title and desktop sort */}
           <div className="shop-results-head">
-            <div className="shop-results-title">
-              <h2>{heading}</h2>
+
+          {/* Floating toolbar for mobile - visible only on small screens */}
+          <div className="shop-floating-toolbar" role="navigation" aria-label="Sort and filters">
+            <div className="shop-float-actions">
+              <button type="button" className="shop-float-sort" onClick={() => setMobileSortOpen(true)} aria-haspopup="listbox" aria-expanded={mobileSortOpen}>Sort</button>
+              <span className="shop-float-divider" aria-hidden="true" />
+              <button type="button" className="shop-float-filters" onClick={() => setMobileOpen(true)} aria-haspopup="dialog">Filters</button>
+            </div>
+            {hasActiveFilters && <span className="shop-float-count">{activeChips.length}</span>}
+          </div>
+
+          <div className="shop-results-title">
+            <h2>{heading}</h2>
               <p className="shop-results-sub">
                 <span className="shop-count-strong">{resultCount}</span> product{resultCount === 1 ? "" : "s"}
                 {subcopy ? <span className="shop-results-dot"> · </span> : null}
@@ -812,6 +824,48 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Floating toolbar mobile sort bottom sheet */}
+          <div className="shop-sheet-layer" hidden={!mobileSortOpen} onClick={() => setMobileSortOpen(false)} aria-hidden={!mobileSortOpen}>
+            <div
+              className="shop-sheet-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`${uid}-sheet-title-mobile`}
+              hidden={!mobileSortOpen}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="shop-sheet-grip" aria-hidden="true" />
+              <div className="shop-sheet-head">
+                <div>
+                  <span className="eyebrow no-line shop-sheet-eyebrow">Refine search</span>
+                  <h2 id={`${uid}-sheet-title-mobile`}>Sort by</h2>
+                </div>
+                <button type="button" className="shop-sheet-close" onClick={() => setMobileSortOpen(false)} aria-label="Close">
+                  <IconClose size={20} />
+                </button>
+              </div>
+              <div className="shop-sheet-body">
+                {SORT_OPTIONS.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    className={`shop-dd-option ${o.value === (params.sort || "popular") ? "is-selected" : ""}`}
+                    onClick={() => navigate({ sort: o.value === "popular" ? undefined : o.value, page: undefined }, { closeSheet: true })}
+                  >
+                    <span className="shop-dd-check" aria-hidden="true">{o.value === (params.sort || "popular") ? <IconCheck size={12} /> : null}</span>
+                    <span className="shop-dd-option-copy">{o.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="shop-sheet-foot">
+                <button type="button" className="shop-sheet-clear" onClick={() => setMobileSortOpen(false)}>Cancel</button>
+                <button type="button" className="btn" onClick={() => setMobileSortOpen(false)}>Apply</button>
               </div>
             </div>
           </div>

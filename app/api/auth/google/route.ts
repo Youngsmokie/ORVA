@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { randomToken, sha256hex } from "@/lib/server/crypto";
+import crypto from "node:crypto";
+import { randomToken } from "@/lib/server/crypto";
 import { getOrigin } from "@/lib/server/http";
 import { buildGoogleAuthorizeUrl, googleAuthConfigured } from "@/lib/server/supabase-auth";
 
@@ -24,11 +25,14 @@ export async function GET(req: Request) {
   // PKCE verifier (never sent to the browser URL) plus the post-login destination.
   const state = randomToken(24);
   const verifier = randomToken(48);
+  // PKCE: derive the S256 code challenge from the verifier so Supabase uses the authorization-code
+  // flow (returning ?code=...) instead of the implicit flow (returning tokens in the URL fragment).
+  const codeChallenge = crypto.createHash("sha256").update(verifier).digest("base64url");
   const payload = Buffer.from(JSON.stringify({ next, verifier, ts: Date.now() }), "utf8").toString("base64url");
   const cookieValue = `${state}.${payload}`;
   let authorizeUrl: string;
   try {
-    authorizeUrl = await buildGoogleAuthorizeUrl({ redirectTo: `${origin}/api/auth/google/callback`, state });
+    authorizeUrl = await buildGoogleAuthorizeUrl({ redirectTo: `${origin}/api/auth/google/callback`, state, codeChallenge });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Could not start Google sign-in.";
     return NextResponse.redirect(`${origin}/login?oauth_error=${encodeURIComponent(msg)}`);
@@ -45,6 +49,3 @@ export async function GET(req: Request) {
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
-
-// Keep the hashing import referenced for tree-shaking clarity when bundlers complain about unused bindings.
-void sha256hex;

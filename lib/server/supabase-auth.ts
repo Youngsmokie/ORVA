@@ -39,13 +39,17 @@ function safeMessage(text: string, fallback: string): string {
 }
 
 /** Ask Supabase for the Google OAuth URL. Returns the URL the browser must be redirected to. */
-export async function buildGoogleAuthorizeUrl(opts: { redirectTo: string; state: string }): Promise<string> {
+export async function buildGoogleAuthorizeUrl(opts: { redirectTo: string; state: string; codeChallenge?: string }): Promise<string> {
   const cfg = getSupabaseAuthConfig();
   if (!cfg) throw new Error("Google sign-in is not configured yet. Add your Supabase project URL and anon key first.");
   const url = new URL(`${cfg.url}/auth/v1/authorize`);
   url.searchParams.set("provider", "google");
   url.searchParams.set("redirect_to", opts.redirectTo);
   url.searchParams.set("state", opts.state);
+  if (opts.codeChallenge) {
+    url.searchParams.set("code_challenge", opts.codeChallenge);
+    url.searchParams.set("code_challenge_method", "S256");
+  }
   let res: Response;
   try {
     res = await fetch(url.toString(), {

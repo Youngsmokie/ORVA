@@ -1162,7 +1162,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .shop-clear-price:hover { background: var(--cream); border-color: var(--line-2); }
 
 .shop-mobile-bar { display: none; }
-.shop-results-head {
+
+ .shop-results-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1521,8 +1522,83 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   .shop-listing .product-grid { gap: 24px 14px; }
 }
 @media (min-width: 861px) {
-  .shop-mobile-bar,
+  .shop-floating-toolbar,
   .shop-sheet-layer { display: none !important; }
+}
+
+/* Floating bottom toolbar for mobile (Jumia-style) */
+.shop-floating-toolbar {
+  display: none;
+}
+@media (max-width: 860px) {
+  .shop-floating-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--navy);
+    border-radius: 999px;
+    box-shadow: 0 8px 32px rgba(11, 27, 43, 0.35), 0 2px 8px rgba(11, 27, 43, 0.2);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(243, 238, 230, 0.1);
+    pointer-events: auto;
+  }
+  .shop-float-sort,
+  .shop-float-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cream);
+    font-family: var(--sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+    white-space: nowrap;
+  }
+  .shop-float-sort:hover,
+  .shop-float-filters:hover {
+    background: rgba(243, 238, 230, 0.1);
+  }
+  .shop-float-sort:active,
+  .shop-float-filters:active {
+    transform: scale(0.98);
+  }
+  .shop-float-divider {
+    width: 1px;
+    height: 24px;
+    background: rgba(243, 238, 230, 0.2);
+    flex: none;
+  }
+  .shop-float-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .shop-listing {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .shop-dd-panel,
