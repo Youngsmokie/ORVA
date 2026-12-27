@@ -851,6 +851,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .shop-chip:focus-visible,
 .shop-clear-all:focus-visible,
 .shop-mobile-filter-btn:focus-visible,
+.shop-float-sort:focus-visible,
+.shop-float-filters:focus-visible,
 .shop-sheet-close:focus-visible,
 .shop-sheet-clear:focus-visible,
 .shop-search-btn:focus-visible,
@@ -1545,10 +1547,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     background: var(--navy);
     border-radius: 999px;
     box-shadow: 0 8px 32px rgba(11, 27, 43, 0.35), 0 2px 8px rgba(11, 27, 43, 0.2);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(243, 238, 230, 0.1);
-    pointer-events: auto;
   }
   .shop-float-sort,
   .shop-float-filters {

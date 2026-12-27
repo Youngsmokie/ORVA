@@ -231,26 +231,32 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
     };
   }, [open, uid]);
 
-  // Mobile filter sheet: lock page scroll, close on Escape, release on unmount.
+  // Mobile sheets: lock page scroll, close on Escape, release on unmount.
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen && !mobileSortOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setMobileSortOpen(false);
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, mobileSortOpen]);
 
-  // If the viewport grows to desktop while the sheet is open, close the sheet.
+  // If the viewport grows to desktop while a sheet is open, close it.
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 861px)");
     const onChange = () => {
-      if (mq.matches) setMobileOpen(false);
+      if (mq.matches) {
+        setMobileOpen(false);
+        setMobileSortOpen(false);
+      }
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
@@ -868,7 +874,7 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
                     key={o.value}
                     type="button"
                     role="option"
-                    aria-selected="false"
+                    aria-selected={o.value === (params.sort || "popular")}
                     className={`shop-dd-option ${o.value === (params.sort || "popular") ? "is-selected" : ""}`}
                     onClick={() => navigate({ sort: o.value === "popular" ? undefined : o.value, page: undefined }, { closeSheet: true })}
                   >
@@ -879,7 +885,6 @@ export function ShopDiscovery({ params, q, min, max, maxPriceMinor, resultCount,
               </div>
               <div className="shop-sheet-foot">
                 <button type="button" className="shop-sheet-clear" onClick={() => setMobileSortOpen(false)}>Cancel</button>
-                <button type="button" className="btn" onClick={() => setMobileSortOpen(false)}>Apply</button>
               </div>
             </div>
           </div>
