@@ -8,8 +8,6 @@ import { formatMoney } from "@/lib/shared";
 import { ProductCard } from "@/components/store/ProductCard";
 import { IconBolt, IconDiamond, IconGift, IconHeart, IconShield, IconSpark, IconStore } from "@/components/Icons";
 
-export const dynamic = "force-dynamic";
-
 const CAT_IMAGES: Record<string, string> = { "home-living": "/images/cat-home.svg", electronics: "/images/cat-electronics.svg", gifts: "/images/cat-gifts.svg", lifestyle: "/images/cat-lifestyle.svg" };
 
 export default async function HomePage() {
