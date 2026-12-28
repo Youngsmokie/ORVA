@@ -1533,6 +1533,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   display: none;
 }
 @media (max-width: 860px) {
+  .shop-mobile-bar {
+    display: none;
+  }
   .shop-floating-toolbar {
     display: flex;
     align-items: center;
