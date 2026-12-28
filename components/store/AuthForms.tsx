@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
 import { api } from "@/lib/client";
 import { passwordProblem } from "@/lib/shared";
 import { useCart, useToast } from "@/components/Providers";
@@ -15,23 +14,13 @@ function safeNext(raw: string | null): string {
 }
 
 function GoogleButton({ next, label = "Continue with Google" }: { next: string; label?: string }) {
-  const supabase = createClient("${process.env.NEXT_PUBLIC_SUPABASE_URL}", "${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}", {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   return (
     <>
       <button
         type="button"
         className="btn btn-outline btn-block"
         onClick={() => {
-          supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo: `${window.location.origin}/auth/callback`,
-              // @ts-expect-error flowType is valid for signInWithOAuth
-              flowType: "pkce",
-            },
-          });
+          window.location.href = `/api/auth/google?next=${encodeURIComponent(next || "/account")}`;
         }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
