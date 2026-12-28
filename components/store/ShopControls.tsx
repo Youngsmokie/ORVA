@@ -34,12 +34,11 @@ type Props = {
 };
 
 const SORT_OPTIONS = [
-  { value: "popular", label: "Most popular" },
-  { value: "newest", label: "Newest first" },
+  { value: "featured", label: "Featured" },
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
-  { value: "rating", label: "Top rated" },
-  { value: "discount", label: "Biggest savings" },
+  { value: "newest", label: "Newest" },
+  { value: "best_selling", label: "Best selling" },
 ];
 
 const RATING_OPTIONS = ["4", "3", "2"];

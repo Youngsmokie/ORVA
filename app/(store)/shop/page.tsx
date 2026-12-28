@@ -33,7 +33,7 @@ function buildQuery(base: Record<string, string | undefined>, patch: Record<stri
   return s ? `?${s}` : "";
 }
 
-const SORTS = ["popular", "newest", "price_asc", "price_desc", "rating", "discount"];
+const SORTS = ["featured", "price_asc", "price_desc", "newest", "best_selling"];
 
 export default async function ShopPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
