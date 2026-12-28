@@ -106,6 +106,23 @@ export function Header({ site, categories, customer }: Props) {
     }
   }
 
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await api("/api/auth/logout", { method: "POST", json: {} });
+      setCount(0);
+      toast("You've been signed out.", "success");
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not sign you out.", "error");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   async function removeLine(itemId: string) {
     setBusyLine(itemId);
     try {
@@ -171,6 +188,11 @@ export function Header({ site, categories, customer }: Props) {
           <Link href={customer ? "/account" : "/login"} className="icon-btn" aria-label={customer ? `Account — ${customer.firstName}` : "Sign in"}>
             <IconUser />
           </Link>
+          {customer ? (
+            <button type="button" className="btn-link small" onClick={() => signOut()} disabled={signingOut} style={{ color: "var(--cream)", opacity: 0.8, marginLeft: "4px" }}>
+              {signingOut ? "…" : "Sign out"}
+            </button>
+          ) : null}
           <button type="button" className="icon-btn" aria-label={`Open bag, ${count} item${count === 1 ? "" : "s"}`} onClick={openCart}>
             <IconBag />
             {count > 0 ? <span className="icon-count">{count > 99 ? "99+" : count}</span> : null}
@@ -201,6 +223,7 @@ export function Header({ site, categories, customer }: Props) {
               </Link>
             ))}
             <Link href={customer ? "/account" : "/login"}>{customer ? `My account (${customer.firstName})` : "Sign in / Register"}</Link>
+            {customer && <button type="button" onClick={() => signOut()} disabled={signingOut} className="btn btn-outline btn-sm" style={{ marginTop: "8px" }}>{signingOut ? "Signing out…" : "Sign out"}</button>}
             <Link href="/track">Track my order</Link>
             <Link href="/support">Support</Link>
             <div className="mobile-cats">
