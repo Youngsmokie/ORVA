@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { api } from "@/lib/client";
 import { ROLE_LABEL, passwordProblem } from "@/lib/shared";
 import { useToast } from "@/components/Providers";
@@ -21,6 +22,7 @@ export default function AdminAccountPage() {
   const [confirmPw, setConfirmPw] = useState("");
 
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [enableCode, setEnableCode] = useState("");
 
   const [disableOpen, setDisableOpen] = useState(false);
@@ -44,6 +46,16 @@ export default function AdminAccountPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (setup?.otpauthUrl) {
+      QRCode.toDataURL(setup.otpauthUrl)
+        .then((url: string) => setQrDataUrl(url))
+        .catch(() => setQrDataUrl(null));
+    } else {
+      setQrDataUrl(null);
+    }
+  }, [setup]);
 
   async function post(action: string, extra: Record<string, unknown>, key: string): Promise<any | null> {
     setBusy(key);
@@ -235,6 +247,19 @@ export default function AdminAccountPage() {
                       In your authenticator app choose “Enter a setup key”, paste this key, and keep the time-based option selected.
                     </p>
                   </div>
+                  {qrDataUrl && (
+                    <div>
+                      <span className="eyebrow no-line tiny">Scan QR code</span>
+                      <img
+                        src={qrDataUrl}
+                        alt="QR code for ORVA Admin 2FA setup"
+                        style={{ marginTop: 6, width: 200, height: 200 }}
+                      />
+                      <p className="muted tiny" style={{ marginTop: 6 }}>
+                        Or scan this QR code with your authenticator app instead of entering the key manually.
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <span className="eyebrow no-line tiny">Advanced: otpauth URI</span>
                     <div className="code-block" style={{ marginTop: 6, whiteSpace: "pre-wrap", wordBreak: "break-all", maxHeight: 120, overflow: "auto", userSelect: "all" }}>
