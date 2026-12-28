@@ -106,5 +106,11 @@ export const PATCH = route(async (req) => {
     await db.query("UPDATE support_conversations SET assigned_admin_id = $2, mode = 'human', status = CASE WHEN status = 'resolved' THEN status ELSE 'open' END, updated_at = now() WHERE id = $1", [id, admin.id]);
     return jsonOk({ message: "Conversation assigned to you." });
   }
+  if (action === "delete") {
+    await db.query("DELETE FROM chat_messages WHERE conversation_id = $1", [id]);
+    await db.query("DELETE FROM support_conversations WHERE id = $1", [id]);
+    await broadcast("support", { conversationId: id, deleted: true });
+    return jsonOk({ message: "Conversation deleted." });
+  }
   throw new ApiError(400, "Unknown support action.");
 });

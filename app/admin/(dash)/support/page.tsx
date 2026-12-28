@@ -129,7 +129,7 @@ export default function AdminSupportPage() {
     load(true);
   }
 
-  async function act(action: "send" | "resolve" | "reopen" | "assign_me") {
+  async function act(action: "send" | "resolve" | "reopen" | "assign_me" | "delete") {
     const id = selected;
     if (!id) return;
     if (action === "send") {
@@ -144,6 +144,24 @@ export default function AdminSupportPage() {
         toast(err instanceof Error ? err.message : "Could not send the reply.", "error");
       } finally {
         setSending(false);
+      }
+      return;
+    }
+    if (action === "delete") {
+      if (!window.confirm("Are you sure you want to permanently delete this conversation and all its messages? This cannot be undone.")) {
+        return;
+      }
+      setActing(action);
+      try {
+        const res = await api<{ message?: string }>("/api/admin/support", { method: "PATCH", json: { id, action } });
+        toast(res.message || "Conversation deleted.", "success");
+        selectedRef.current = null;
+        setSelected(null);
+        await load(true);
+      } catch (err) {
+        toast(err instanceof Error ? err.message : "Action failed.", "error");
+      } finally {
+        setActing(null);
       }
       return;
     }
@@ -322,6 +340,9 @@ export default function AdminSupportPage() {
                       {acting === "reopen" ? "Reopening…" : "Reopen conversation"}
                     </button>
                   )}
+                  <button type="button" className="btn btn-danger btn-sm" onClick={() => act("delete")} disabled={acting !== null}>
+                    {acting === "delete" ? "Deleting…" : "Delete chat"}
+                  </button>
                 </div>
               </div>
 
