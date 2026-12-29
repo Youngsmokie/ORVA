@@ -1,24 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
-
-// Inter carries body copy, controls and figures; Fraunces gives headings a
-// warmer, editorial voice so storefront and admin feel designed, not generic.
-const sans = Inter({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-  fallback: ["Segoe UI", "Arial", "sans-serif"],
-});
-const display = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
-  display: "swap",
-  fallback: ["Georgia", "Times New Roman", "serif"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
@@ -49,10 +31,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    <html lang="en" className="font-sans">
       <body>
         <Providers>{children}</Providers>
       </body>
     </html>
   );
 }
+

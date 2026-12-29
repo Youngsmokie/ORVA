@@ -10,25 +10,8 @@ export const dynamic = "force-dynamic";
 
 function fail(origin: string, message: string) {
   const res = NextResponse.redirect(`${origin}/login?oauth_error=${encodeURIComponent(message.slice(0, 300))}`);
-  res.cookies.set("orva_oauth_state", "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
   res.headers.set("Cache-Control", "no-store");
   return res;
-}
-
-function parseCookie(req: Request, name: string): string | null {
-  const header = req.headers.get("cookie") || "";
-  for (const part of header.split(";")) {
-    const idx = part.indexOf("=");
-    if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === name) {
-      try {
-        return decodeURIComponent(part.slice(idx + 1).trim());
-      } catch {
-        return part.slice(idx + 1).trim();
-      }
-    }
-  }
-  return null;
 }
 
 /** GET /api/auth/google/callback — completes the Supabase Google OAuth (PKCE) flow. */
@@ -42,37 +25,52 @@ export async function GET(req: Request) {
   }
   if (!googleAuthConfigured()) return fail(origin, "Google sign-in is not configured on this server.");
 
-  const code = url.searchParams.get("code") || "";
+  // Read the OAuth state parameter supplied by Supabase.
+  // This is base64url JSON: { s: stateToken, v: verifier, n: next, t: timestamp }
   const state = url.searchParams.get("state") || "";
-  const raw = parseCookie(req, "orva_oauth_state");
-  if (!code) return fail(origin, "Google sign-in did not return an authorization code. Please try again.");
-  if (!raw || !state) return fail(origin, "The Google sign-in session expired. Please try again.");
-
-  const dot = raw.indexOf(".");
-  if (dot <= 0) return fail(origin, "Invalid Google sign-in state. Please try again.");
-  const cookieState = raw.slice(0, dot);
-  const encoded = raw.slice(dot + 1);
-  if (cookieState !== state) return fail(origin, "Google sign-in state did not match. Please try again.");
-
-  let stored: { next?: string; verifier?: string; ts?: number };
-  try {
-    stored = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
-  } catch {
-    return fail(origin, "Invalid Google sign-in session. Please try again.");
+  let verifier = "";
+  let next = "/account";
+  let stateExpired = false;
+  if (state) {
+    try {
+      const parsed = JSON.parse(Buffer.from(state, "base64url").toString("utf8"));
+      verifier = parsed.v || "";
+      next = parsed.n || "/account";
+      // Validate timestamp (10 minutes expiry)
+      if (!parsed.t || Date.now() - Number(parsed.t) > 10 * 60 * 1000) {
+        stateExpired = true;
+      }
+    } catch {
+      // Invalid state format; fall through to query param fallback below
+    }
   }
-  if (!stored.verifier || !stored.ts || Date.now() - Number(stored.ts) > 10 * 60 * 1000) {
+
+  // Fallback: try reading verifier from query params (redirect_to URL)
+  if (!verifier && !stateExpired) {
+    verifier = url.searchParams.get("v") || "";
+    next = url.searchParams.get("n") || next;
+  }
+
+  // Validate next URL
+  next = next.startsWith("/") && !next.startsWith("//") ? next.slice(0, 200) : "/account";
+
+  if (stateExpired) {
     return fail(origin, "The Google sign-in session expired. Please try again.");
   }
-  const nextRaw = String(stored.next || "/account");
-  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw.slice(0, 200) : "/account";
 
+  if (!verifier) {
+    return fail(origin, "Google sign-in state could not be read. Please try again.");
+  }
+
+  // Exchange the PKCE auth code for user identity
   let identity;
   try {
-    identity = await exchangeSupabaseCode({ code, codeVerifier: stored.verifier });
+    identity = await exchangeSupabaseCode({ code: url.searchParams.get("code") || "", codeVerifier: verifier });
   } catch (err) {
     return fail(origin, err instanceof Error ? err.message : "Google sign-in could not be completed.");
   }
 
+  // Customer lookup/creation and session start
   try {
     const db = await getDb();
     const ip = getClientIp(req);
@@ -91,7 +89,6 @@ export async function GET(req: Request) {
 
     if (!customer) {
       const id = newId("cus");
-      // Google accounts have no ORVA password; store an unguessable random hash so password login is never possible for it.
       const passwordHash = await hashPassword(`google-oauth:${randomToken(32)}`);
       await db.query(
         `INSERT INTO customers (id, first_name, last_name, email, phone, password_hash, email_verified_at, status, is_guest, google_sub, avatar_url, last_login_at)
@@ -117,7 +114,6 @@ export async function GET(req: Request) {
       await audit(db, { actorType: "customer", actorId: customer.id, actorEmail: customer.email, action: wasGuest ? "customer.guest_claimed_google" : "customer.oauth_login", entityType: "customer", entityId: customer.id, ip, metadata: { provider: "google" } });
     }
 
-    // If an ORVA password account with the same (Google-verified) email exists, link Google to it.
     if (customer && !customer.google_sub) {
       await db.query("UPDATE customers SET google_sub = $1, email_verified_at = COALESCE(email_verified_at, now()), updated_at = now() WHERE id = $2 AND google_sub IS NULL", [identity.sub, customer.id]);
     }
@@ -127,7 +123,6 @@ export async function GET(req: Request) {
     await audit(db, { actorType: "customer", actorId: customer.id, actorEmail: customer.email, action: "customer.login", entityType: "customer", entityId: customer.id, ip, metadata: { provider: "google" } });
 
     const res = NextResponse.redirect(`${origin}${next}`);
-    res.cookies.set("orva_oauth_state", "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
     res.headers.set("Cache-Control", "no-store");
     return res;
   } catch (err) {

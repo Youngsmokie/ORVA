@@ -34,8 +34,10 @@
   --shadow-lg: 0 24px 60px rgba(11, 27, 43, 0.22);
   /* Inter for copy, controls and figures; Fraunces for headings. --serif is
      kept as an alias so legacy class names resolve to the display face. */
-  --sans: var(--font-sans), "Inter", "Manrope", "Helvetica Neue", Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: var(--font-display), "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", "Manrope", "Helvetica Neue", Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: var(--font-sans);
+  --serif: var(--font-display);
   --display: var(--serif);
   --numeric: tabular-nums lining-nums;
   --header-h: 74px;
