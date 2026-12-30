@@ -79,6 +79,85 @@ ALTER TABLE customers ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 CREATE INDEX IF NOT EXISTS idx_customers_email_lower ON customers (lower(email));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_google_sub ON customers(google_sub) WHERE google_sub IS NOT NULL;
 
+/*
+ * Normalize legacy databases where customers.id was created as BIGINT.
+ * ORVA generates TEXT customer ids (e.g. "cus_..."), so any existing
+ * numeric id column and its referencing foreign keys must be converted to
+ * TEXT before new TEXT foreign-key tables are created. Safe and idempotent:
+ * it is a no-op once customers.id is already TEXT. Preserves all data.
+ */
+DO $$
+DECLARE
+  needs_cast BOOLEAN;
+  fk RECORD;
+  t TEXT;
+  idx INTEGER;
+  child_tables TEXT[] := ARRAY['customer_addresses','carts','wishlists','orders','reviews','support_conversations'];
+  child_actions TEXT[] := ARRAY['CASCADE','CASCADE','CASCADE','RESTRICT','CASCADE','SET NULL'];
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'customers'
+      AND column_name = 'id'
+      AND data_type <> 'text'
+  ) INTO needs_cast;
+
+  IF needs_cast THEN
+    -- Drop foreign keys that reference customers(id) so column types can be changed.
+    FOR fk IN
+      SELECT con.conname, con.conrelid::regclass AS tbl
+      FROM pg_constraint con
+      JOIN pg_class child ON child.oid = con.conrelid
+      JOIN pg_class ref ON ref.oid = con.confrelid
+      WHERE con.contype = 'f'
+        AND ref.relname = 'customers'
+        AND child.relnamespace = current_schema()::regnamespace
+        AND ref.relnamespace = current_schema()::regnamespace
+    LOOP
+      EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', fk.tbl, fk.conname);
+    END LOOP;
+
+    -- Convert existing customer_id child columns to TEXT, preserving values.
+    FOR idx IN 1..array_length(child_tables, 1) LOOP
+      t := child_tables[idx];
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = t
+          AND column_name = 'customer_id' AND data_type <> 'text'
+      ) THEN
+        EXECUTE format('ALTER TABLE %I ALTER COLUMN customer_id TYPE TEXT USING customer_id::text', t);
+      END IF;
+    END LOOP;
+
+    -- Convert customers.id itself to TEXT (drop identity/default first).
+    EXECUTE 'ALTER TABLE customers ALTER COLUMN id DROP IDENTITY IF EXISTS';
+    EXECUTE 'ALTER TABLE customers ALTER COLUMN id DROP DEFAULT';
+    EXECUTE 'ALTER TABLE customers ALTER COLUMN id TYPE TEXT USING id::text';
+
+    -- Re-create missing foreign keys from existing child tables to customers(id).
+    FOR idx IN 1..array_length(child_tables, 1) LOOP
+      t := child_tables[idx];
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = t AND column_name = 'customer_id'
+      ) AND NOT EXISTS (
+        SELECT 1 FROM pg_constraint con
+        JOIN pg_class child ON child.oid = con.conrelid
+        WHERE con.contype = 'f'
+          AND child.relname = t
+          AND child.relnamespace = current_schema()::regnamespace
+          AND con.conname = t || '_customer_id_fkey'
+      ) THEN
+        EXECUTE format(
+          'ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE %s',
+          t, t || '_customer_id_fkey', child_actions[idx]
+        );
+      END IF;
+    END LOOP;
+  END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS customer_addresses (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,

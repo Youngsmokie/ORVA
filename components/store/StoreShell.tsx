@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getDb } from "@/lib/server/db";
 import { getPublicSettings } from "@/lib/server/settings";
 import { getCategories } from "@/lib/server/catalog";
@@ -10,6 +11,10 @@ import { CartCountSync } from "@/components/Providers";
 
 /** Shared chrome for every storefront page: header, footer, brand strip and the support chat. */
 export async function StoreShell({ children }: { children: React.ReactNode }) {
+  // Force per-request rendering. The shell reads the live cart, session and
+  // catalog, so it must not be prerendered at build time (which would also
+  // attempt to initialise the production database during `next build`).
+  await connection();
   const db = await getDb();
   const [settings, categories, customer] = await Promise.all([getPublicSettings(db), getCategories(db), getCurrentCustomer()]);
   let count = 0;

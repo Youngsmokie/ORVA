@@ -163,12 +163,17 @@ async function createPostgres(connectionString: string): Promise<Db> {
 
 async function initDb(key: string): Promise<Db> {
   const db = key === "local" ? await createPglite() : await createPostgres(key);
-  await db.exec(SCHEMA_SQL);
-  // Seeds run once schema exists. Dynamic import avoids a static circular dependency.
-  const seed = await import("./seed");
-  await seed.bootstrapSeed(db);
-  await seed.syncDemoProductPhotos(db);
-  await seed.syncExpandedCatalog(db);
+  // Never run schema DDL or seeds during `next build` prerendering. Production
+  // schema changes must happen at runtime (or via explicit migrations), not as a
+  // side effect of generating static pages.
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    await db.exec(SCHEMA_SQL);
+    // Seeds run once schema exists. Dynamic import avoids a static circular dependency.
+    const seed = await import("./seed");
+    await seed.bootstrapSeed(db);
+    await seed.syncDemoProductPhotos(db);
+    await seed.syncExpandedCatalog(db);
+  }
   return db;
 }
 
